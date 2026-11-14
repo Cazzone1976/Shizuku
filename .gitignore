@@ -1,0 +1,29 @@
+# Log di Firebase e npm
+logs
+*.log
+npm-debug.log*
+firebase-debug.log*
+firebase-debug.*.log*
+
+# Cache di "firebase deploy"
+.firebase/
+
+# Cartelle di strumenti (non usate)
+node_modules/
+.npm
+.env
+
+# Copie di backup e file avanzati (non servono su GitHub)
+_v*
+_aggiornamento*
+*.bak
+firebase.json.new
+LEGGIMI.txt
+LEGGIMI.md
+
+# Backup dei dati esportati: restano solo sul PC
+dati/
+bonsai-backup-*.json
+
+# Anteprime delle pull request: non usate
+.github/workflows/firebase-hosting-pull-request.yml

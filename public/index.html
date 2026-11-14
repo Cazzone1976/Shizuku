@@ -192,6 +192,7 @@ textarea.input{min-height:84px;resize:vertical}
 .auth .box{width:100%;max-width:380px}
 .auth .logo{width:84px;height:84px;border-radius:26px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;margin:0 auto 14px}
 .auth .logo svg.i{width:48px;height:48px;stroke-width:1.5}
+.ver{text-align:center;font-size:.76rem;color:var(--muted);padding:8px 16px 18px}
 .toast{position:fixed;left:50%;bottom:calc(150px + var(--safe-b));transform:translateX(-50%) translateY(20px);background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:90;opacity:0;transition:.25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .viewer{position:fixed;inset:0;background:#000;z-index:80;display:flex;flex-direction:column}
@@ -207,6 +208,7 @@ textarea.input{min-height:84px;resize:vertical}
 <div id="app" class="hidden">
   <header class="top" id="top"><button class="iconbtn hidden" id="backBtn" aria-label="Indietro"></button><h1 id="title">Oggi</h1><span id="topActs" class="row"></span></header>
   <main id="view"></main>
+  <footer class="ver" id="versione">Versione del 14/11/2026, ore 22:54</footer>
 </div>
 <nav class="tabs hidden" id="tabs" aria-label="Sezioni"><div class="inner"></div></nav>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -528,7 +530,7 @@ async function initFirebase(){
   const auth=A.getAuth(app); auth.languageCode='it';
   let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
   const unsubs=[];
-  const dbErr=e=>{console.error(e);toast(e&&e.code==='permission-denied'?'Non riesco a leggere i dati: controlla che le regole siano state pubblicate (passo 6 della guida).':'Archivio non raggiungibile: ricarica la pagina tra poco.')};
+  const dbErr=e=>{console.error(e);toast(e&&e.code==='permission-denied'?'Non riesco a leggere i dati: controlla che le regole siano state pubblicate (controlla la scheda Actions su GitHub).':'Archivio non raggiungibile: ricarica la pagina tra poco.')};
   DB={
     mode:'firebase',
     onAuth:cb=>A.onAuthStateChanged(auth,cb),
@@ -1145,7 +1147,7 @@ function vSettings(V){
     <button class="btn block" id="sIcs">${ic('calendar','sm')} Esporta scadenze nel calendario (.ics)</button></div>
   <div class="sec-title">Dati</div>
   <div class="card stack"><button class="btn block" id="sExp">${ic('download','sm')} Esporta backup (JSON)</button><button class="btn block" id="sImp">${ic('upload','sm')} Importa backup</button>
-   <p class="tiny muted" style="margin:0">Account: ${esc(S.user?.email||'')} · Archivio: ${DB.mode==='firebase'?'Firebase (sincronizzato su tutti i dispositivi)':'solo questo dispositivo (modalità prova)'}</p></div>
+   <p class="tiny muted" style="margin:0">${esc($('#versione').textContent)} · Account: ${esc(S.user?.email||'')} · Archivio: ${DB.mode==='firebase'?'Firebase (sincronizzato su tutti i dispositivi)':'solo questo dispositivo (modalità prova)'}</p></div>
   ${DB.mode==='firebase'?`<button class="btn block danger" style="margin-top:16px" id="sOut">${ic('logout','sm')} Esci</button>`:''}`;
   const hrs=Array.from({length:24},(_,h)=>({v:h,l:`${pad(h)}:00`}));
   const hf=pickField('Ora dell\'avviso giornaliero',{display:`${pad(st.notifyHour??8)}:00`,onTap:()=>wheelPicker({title:'Ora dell\'avviso',cols:[{values:hrs,value:st.notifyHour??8}],onDone:([v])=>DB.setSettings({notifyHour:v})})});
