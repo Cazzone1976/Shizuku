@@ -1,0 +1,9 @@
+rules_version = '2';
+// Coltivazione Bonsai: ogni account (creato da te nella console) legge e scrive solo il proprio giardino.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
