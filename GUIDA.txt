@@ -102,6 +102,7 @@ Il comando:
   - riscrive i file in .github/workflows
 Se compare "HTTP Error 404 ... Service account ... does not exist": Google non ha
 ancora attivato l'account appena creato. Aspetta 1-2 minuti e rilancia il comando.
+Fai il comando PRIMA del primo Push: senza il segreto la pubblicazione fallisce.
 DOPO il comando scrivi a Claude "fatto": rimette il suo firebase-hosting-merge.yml
 (quello creato dal comando pubblica solo il sito, non le regole).
 
@@ -194,6 +195,9 @@ PROBLEMI FREQUENTI
 ------------------
 Actions rosso dopo il Push          -> apri l'esecuzione, fai uno screenshot dell'errore a Claude.
                                        Se parla di permessi: controlla i ruoli al punto B3.
+                                       "firebaserules ... 403 The caller does not have permission"
+                                       = manca il ruolo Firebase Rules Admin (punto B3); dopo averlo
+                                       aggiunto: Actions > esecuzione > Re-run jobs > Re-run failed jobs.
 Il telefono mostra la versione vecchia -> chiudi e riapri l'app (anche due volte); la versione
                                        e' scritta in fondo alla pagina.
 GitHub Desktop non mostra modifiche -> Claude non ha potuto scrivere (PC spento o app Claude chiusa).
