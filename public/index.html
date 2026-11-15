@@ -221,15 +221,9 @@ textarea.input{min-height:84px;resize:vertical}
    Finché c'è scritto INCOLLA_QUI l'app funziona in "modalità prova"
    e salva i dati solo su questo dispositivo.
    ===================================================================== */
-window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCW6XPATH7rX_xS0ndFqFyLe_t_zb_OApY",
-  authDomain: "coltivazione-bonsai.firebaseapp.com",
-  projectId: "coltivazione-bonsai",
-  storageBucket: "coltivazione-bonsai.firebasestorage.app",
-  messagingSenderId: "840098393317",
-  appId: "1:840098393317:web:a0e25628bada3c7a69780c"
-};
+/* La configurazione Firebase e' nel file firebase-config.js (stessa cartella) */
 </script>
+<script src="firebase-config.js"></script>
 <script>
 /* ====== DATI: prodotti, concimi, calendari (dal file Tabelle_riassuntive.xlsx e dalle etichette) ====== */
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];

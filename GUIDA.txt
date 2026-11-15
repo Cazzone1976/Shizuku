@@ -65,7 +65,8 @@ A4 - Database
      Le foto sono salvate nel database gia' ridotte: Storage NON serve.
 
 A5 - Configurazione nella pagina
-     Gia' fatto: la configurazione del progetto e' dentro public/index.html.
+     Gia' fatto: la configurazione del progetto e' nel file public/firebase-config.js
+     (la pagina index.html la legge da li'). Per un altro progetto basta cambiare quel file.
      La "apiKey" non e' una password: e' normale che stia nella pagina.
      Solo se si rifa' da zero (Impostazioni progetto > Le tue app > icona web "</>"):
        - Nickname app: il nome dell'app.
