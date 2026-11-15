@@ -67,6 +67,16 @@ A4 - Database
 A5 - Configurazione nella pagina
      Gia' fatto: la configurazione del progetto e' dentro public/index.html.
      La "apiKey" non e' una password: e' normale che stia nella pagina.
+     Solo se si rifa' da zero (Impostazioni progetto > Le tue app > icona web "</>"):
+       - Nickname app: il nome dell'app.
+       - Casella "Inoltre, configura Firebase Hosting per questa app": consigliato
+         LASCIARLA SPUNTATA e sotto scegliere il sito del progetto ("coltivazione-bonsai"),
+         cosi' nella console si vede a quale sito appartiene l'app.
+         Spunta o no, NON cambia nulla: firebaseConfig da copiare, indirizzo del sito,
+         login, database e pubblicazione restano identici. La spunta aggiunge solo
+         qualche passaggio alla procedura guidata, da saltare.
+       - "Registra app", copia firebaseConfig e salta i passaggi successivi
+         (installazione SDK e Firebase CLI): non servono.
 
 A6 - Strumenti sul PC (servono solo per la Parte B e come riserva)
      Node.js LTS da https://nodejs.org, poi dal terminale nella cartella:
@@ -201,6 +211,13 @@ Actions rosso dopo il Push          -> apri l'esecuzione, fai uno screenshot del
 Il telefono mostra la versione vecchia -> chiudi e riapri l'app (anche due volte); la versione
                                        e' scritta in fondo alla pagina.
 GitHub Desktop non mostra modifiche -> Claude non ha potuto scrivere (PC spento o app Claude chiusa).
+Online c'e' una versione "a meta'"  -> la cartella e' dentro Google Drive: Drive a volte rimette la
+                                       copia precedente di un file. Prima del Commit aspetta che Drive
+                                       abbia finito di sincronizzare e, in GitHub Desktop, controlla che
+                                       in public/index.html ci sia la riga "Versione del..." indicata da
+                                       Claude.
+File "index (1).html" o "sw (1).js" -> sono file scaricati con un nome doppio: non metterli nella
+                                       cartella public (il sito cerca solo index.html e sw.js).
 "Non riesco a leggere i dati"       -> regole non pubblicate: controlla che Actions sia verde.
 "Email o password non corretti"     -> controlla l'utente in Authentication > Utenti.
 Riserva manuale (se GitHub non funziona), dal terminale nella cartella:
