@@ -52,7 +52,9 @@ A2 - Accesso con email e password
      Build > Authentication > "Metodo di accesso" > "Email/password" attivo.
 
 A3 - Utenti
-     Nessuno puo' registrarsi da solo: gli account li crei tu.
+     Chi apre l'app puo' registrarsi da solo (email e password) oppure entrare con Google.
+     Per Google: Authentication > Metodo di accesso > Google > Abilita.
+     Puoi anche creare gli account a mano dalla console, se preferisci.
      Authentication > "Utenti" > "Aggiungi utente" > email e password (min. 6 caratteri).
      Con "Password dimenticata?" nella pagina di accesso ognuno puo' sceglierne una nuova.
      Ogni account ha il SUO giardino (piante, diario, foto, promemoria separati):

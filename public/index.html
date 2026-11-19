@@ -190,6 +190,10 @@ textarea.input{min-height:84px;resize:vertical}
 /* ---- auth ---- */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(--primary) 22%,transparent),transparent),var(--bg)}
 .auth .box{width:100%;max-width:380px}
+.btn.google{background:#fff;color:#1f1f1f;border-color:var(--border)}
+.btn.google svg{width:20px;height:20px;flex:none}
+.or-sep{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:.82rem;color:var(--muted)}
+.or-sep::before,.or-sep::after{content:"";flex:1;height:1px;background:var(--border)}
 .auth .logo{width:84px;height:84px;border-radius:26px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;margin:0 auto 14px}
 .auth .logo svg.i{width:48px;height:48px;stroke-width:1.5}
 .ver{text-align:center;font-size:.76rem;color:var(--muted);padding:8px 16px 18px}
@@ -523,6 +527,7 @@ async function initFirebase(){
   const app=initializeApp(window.FIREBASE_CONFIG);
   const auth=A.getAuth(app); auth.languageCode='it';
   let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
+  A.getRedirectResult(auth).catch(e=>{if(e&&e.code)toast(DB.errText(e))});
   const unsubs=[];
   const dbErr=e=>{console.error(e);toast(e&&e.code==='permission-denied'?'Non riesco a leggere i dati: controlla che le regole siano state pubblicate (controlla la scheda Actions su GitHub).':'Archivio non raggiungibile: ricarica la pagina tra poco.')};
   DB={
@@ -530,6 +535,14 @@ async function initFirebase(){
     onAuth:cb=>A.onAuthStateChanged(auth,cb),
     login:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),
     register:(e,p)=>A.createUserWithEmailAndPassword(auth,e,p),
+    async google(){
+      const pr=new A.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+      try{await A.signInWithPopup(auth,pr)}
+      catch(e){const c=e&&e.code;
+        if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'||c==='auth/web-storage-unsupported'){await A.signInWithRedirect(auth,pr);return}
+        if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
+        throw e}
+    },
     reset:e=>A.sendPasswordResetEmail(auth,e),
     logout:()=>A.signOut(auth),
     col:c=>F.collection(db,'users',S.user.uid,c),
@@ -541,7 +554,7 @@ async function initFirebase(){
     async photosOf(plantId){const q=F.query(this.col('photos'),F.where('plantId','==',plantId));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()}))},
     async allPhotos(){const s=await F.getDocs(this.col('photos'));return s.docs.map(d=>({id:d.id,...d.data()}))},
     stop(){unsubs.splice(0).forEach(u=>u())},
-    errText(e){const c=e&&e.code||'';return ({'auth/invalid-credential':'Email o password non corretti.','auth/wrong-password':'Password non corretta.','auth/user-not-found':'Email o password non corretti.','auth/user-disabled':'Questo account è stato disattivato.','auth/email-already-in-use':'Esiste già un account con questa email.','auth/weak-password':'La password deve avere almeno 6 caratteri.','auth/invalid-email':'Email non valida.','auth/too-many-requests':'Troppi tentativi: riprova tra qualche minuto.','auth/network-request-failed':'Nessuna connessione.'})[c]||('Errore: '+(e.message||c))}
+    errText(e){const c=e&&e.code||'';return ({'auth/invalid-credential':'Email o password non corretti.','auth/wrong-password':'Password non corretta.','auth/user-not-found':'Email o password non corretti.','auth/user-disabled':'Questo account è stato disattivato.','auth/email-already-in-use':'Esiste già un account con questa email.','auth/weak-password':'La password deve avere almeno 6 caratteri.','auth/invalid-email':'Email non valida.','auth/too-many-requests':'Troppi tentativi: riprova tra qualche minuto.','auth/network-request-failed':'Nessuna connessione.','auth/account-exists-with-different-credential':'Esiste già un account con questa email: accedi con email e password.','auth/unauthorized-domain':'Questo indirizzo non è autorizzato per l\'accesso con Google (Firebase > Authentication > Impostazioni > Domini autorizzati).','auth/operation-not-allowed':'Questo tipo di accesso non è attivo nel progetto Firebase.','auth/popup-blocked':'Il browser ha bloccato la finestra di Google: consenti i popup e riprova.'})[c]||('Errore: '+(e.message||c))}
   };
 }
 function initLocal(){
@@ -551,7 +564,7 @@ function initLocal(){
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(data))}catch(e){toast('Spazio locale pieno: in modalità prova le foto occupano molto')}};
   const emit=c=>{(subs[c]||[]).forEach(cb=>cb(Object.entries(data[c]||{}).map(([id,v])=>({id,...v}))))};
   DB={
-    mode:'local', onAuth:cb=>setTimeout(()=>cb({uid:'locale',email:'modalità prova'}),0), logout:async()=>{}, login:async()=>{}, register:async()=>{}, reset:async()=>{},
+    mode:'local', onAuth:cb=>setTimeout(()=>cb({uid:'locale',email:'modalità prova'}),0), logout:async()=>{}, login:async()=>{}, register:async()=>{}, google:async()=>{}, reset:async()=>{},
     async set(c,id,v){data[c]=data[c]||{};data[c][id]=v;save();emit(c)},
     async del(c,id){if(data[c])delete data[c][id];save();emit(c)},
     async setSettings(v){data.settings={...(data.settings||{}),...v};save();(subs.__s||[]).forEach(cb=>cb(data.settings))},
@@ -1171,18 +1184,32 @@ function checkNotify(){
 function showAuth(){
   const A=$('#auth');A.classList.remove('hidden');$('#app').classList.add('hidden');$('#tabs').classList.add('hidden');
   let last='';try{last=localStorage.getItem('bonsai.ultimaEmail')||''}catch(_){}
-  A.innerHTML=`<form class="box card" novalidate><div class="logo">${ic('tree')}</div><h1 style="text-align:center;font-size:1.7rem">Coltivazione Bonsai</h1><p class="muted" style="text-align:center;margin-top:4px">Accedi con l'account creato nella console di Firebase.</p>
+  let reg=false;
+  A.innerHTML=`<form class="box card" novalidate><div class="logo">${ic('tree')}</div><h1 style="text-align:center;font-size:1.7rem">Coltivazione Bonsai</h1>
+    <button type="button" class="btn google block" id="aG" style="margin-top:16px"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Accedi con Google</span></button>
+    <div class="or-sep">oppure con email e password</div>
     <label class="field"><span class="lab">Email</span><input class="input" type="email" id="aE" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required value="${esc(last)}"></label>
     <label class="field"><span class="lab">Password</span><input class="input" type="password" id="aP" autocomplete="current-password" required></label>
     <div id="aErr" class="alert danger hidden" role="alert"></div>
     <button class="btn primary block" type="submit" id="aBtn" style="margin-top:6px">Entra</button>
     <button type="button" class="btn ghost block" id="aRs" style="margin-top:6px">Password dimenticata?</button>
+    <button type="button" class="btn ghost block" id="aMode" style="margin-top:2px">Non hai un account? Registrati</button>
     <p class="small muted" style="text-align:center;margin:10px 0 0">Resti collegato finché non premi “Esci”.</p></form>`;
-  const err=(m,ok)=>{const e=$('#aErr');e.textContent=m;e.className='alert '+(ok?'info':'danger')};
+  const err=(m,ok)=>{const e=$('#aErr');e.textContent=m;e.className='alert '+(ok?'info':'danger')+(m?'':' hidden')};
+  err('');
   $('form',A).onsubmit=async e=>{e.preventDefault();const em=$('#aE').value.trim(),pw=$('#aP').value;if(!em||!pw){err('Scrivi email e password.');return}
-    const b=$('#aBtn');b.disabled=true;b.textContent='Accesso…';
-    try{await DB.login(em,pw);try{localStorage.setItem('bonsai.ultimaEmail',em)}catch(_){}}catch(x){err(DB.errText(x));$('#aP').select()}
-    b.disabled=false;b.textContent='Entra'};
+    const b=$('#aBtn');b.disabled=true;b.textContent=reg?'Registrazione…':'Accesso…';
+    try{await (reg?DB.register:DB.login)(em,pw);try{localStorage.setItem('bonsai.ultimaEmail',em)}catch(_){}}catch(x){err(DB.errText(x));$('#aP').select()}
+    b.disabled=false;b.textContent=reg?'Registrati':'Entra'};
+  $('#aG').onclick=async()=>{err('');if(!navigator.onLine){err('Nessuna connessione. Controlla la rete e riprova.');return}
+    const b=$('#aG');b.disabled=true;
+    try{await DB.google()}catch(x){err(DB.errText(x))}
+    b.disabled=false};
+  $('#aMode').onclick=()=>{reg=!reg;err('');
+    $('#aBtn').textContent=reg?'Registrati':'Entra';
+    $('#aP').autocomplete=reg?'new-password':'current-password';
+    $('#aRs').classList.toggle('hidden',reg);
+    $('#aMode').textContent=reg?'Hai già un account? Accedi':'Non hai un account? Registrati'};
   $('#aRs').onclick=async()=>{const em=$('#aE').value.trim();if(!em){err('Scrivi prima la tua email, poi tocca di nuovo “Password dimenticata?”.');$('#aE').focus();return}
     try{await DB.reset(em);err(`Se ${em} ha un account, riceverai un'email per scegliere una nuova password. Controlla anche lo spam.`,true)}catch(x){err(DB.errText(x))}};
   setTimeout(()=>($('#aE').value?$('#aP'):$('#aE')).focus(),50);
