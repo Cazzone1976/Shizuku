@@ -249,6 +249,7 @@ textarea.input{min-height:84px;resize:vertical}
 </style>
 </head>
 <body>
+<div id="netBar" hidden style="position:fixed;top:0;left:0;right:0;z-index:50;padding:8px 14px;font-size:.88rem;text-align:center;background:#fff3cd;color:#664d03;border-bottom:1px solid #e6d28a"></div>
 <div id="auth" class="auth hidden"></div>
 <div id="app" class="hidden">
   <header class="top" id="top"><button class="iconbtn hidden" id="backBtn" aria-label="Indietro"></button><h1 id="title">Oggi</h1><span id="topActs" class="row"></span>
@@ -574,17 +575,41 @@ const DEF_SETTINGS={notifyHour:8,gardenCal:true,speciesTreat:true,speciesWork:tr
 let DB;
 
 const cfgOk=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FIREBASE_CONFIG.apiKey!=='INCOLLA_QUI'&&window.FIREBASE_CONFIG.projectId);
+// ===== Accesso offline (come appuntamenti-veterinario) =====
+const SESS_K='bonsai.sessione', PEND_K='bonsai.pendingUid';
+let guardOn=false, wseq=0, authNote='';
+function pendingUid(){try{return localStorage.getItem(PEND_K)||''}catch(_){return ''}}
+function savedSession(){try{return JSON.parse(localStorage.getItem(SESS_K)||'null')}catch(_){return null}}
+function updateNet(){
+  const el=document.getElementById('netBar'); if(!el)return;
+  const p=!!pendingUid(); let t='';
+  if(!navigator.onLine) t=p?'Sei offline: le modifiche restano sul telefono e partono quando torna la rete e accedi.':'Sei offline: i dati salvati sul telefono sono disponibili.';
+  else if(p) t='Invio delle modifiche in corso…';
+  else if(guardOn) t='Connessione tornata: accedi per inviare le modifiche fatte offline.';
+  el.textContent=t; el.hidden=!t;
+}
+addEventListener('online',updateNet); addEventListener('offline',updateNet);
 async function initFirebase(){
   const V='10.12.2', base=`https://www.gstatic.com/firebasejs/${V}/`;
   const [{initializeApp},A,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
   const app=initializeApp(window.FIREBASE_CONFIG);
   const auth=A.getAuth(app); auth.languageCode='it';
   let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
+  // Le scritture non restano appese senza rete: dopo 2,5 secondi si considerano in attesa
+  const sent=p=>{p.catch(()=>{});return Promise.race([p,new Promise(r=>setTimeout(r,2500))])};
+  // Segna la modifica come in attesa finché il server non l'ha ricevuta (e la rete non e' spenta)
+  const trackWrite=()=>{const n=++wseq, wasOff=!navigator.onLine||guardOn;try{localStorage.setItem(PEND_K,S.user.uid)}catch(_){}updateNet();
+    F.waitForPendingWrites(db).then(()=>{if(n===wseq){try{localStorage.removeItem(PEND_K)}catch(_){}updateNet();if(wasOff)toast('Modifiche inviate')}}).catch(()=>{})};
+  if(pendingUid()){guardOn=true;F.disableNetwork(db).catch(()=>{})}
   A.getRedirectResult(auth).catch(e=>{if(e&&e.code)toast(DB.errText(e))});
   const unsubs=[];
   const dbErr=e=>{console.error(e);toast(e&&e.code==='permission-denied'?'Non riesco a leggere i dati: controlla che le regole siano state pubblicate (controlla la scheda Actions su GitHub).':'Archivio non raggiungibile: ricarica la pagina tra poco.')};
   DB={
     mode:'firebase',
+    pend:pendingUid, savedSession, rawSignOut:()=>A.signOut(auth),
+    release(){if(guardOn){guardOn=false;F.enableNetwork(db).catch(()=>{})}},
+    guard(){guardOn=true;F.disableNetwork(db).catch(()=>{})},
+    saveSession(u){try{localStorage.setItem(SESS_K,JSON.stringify({uid:u.uid,email:u.email||''}))}catch(_){}},
     onAuth:cb=>A.onAuthStateChanged(auth,cb),
     login:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),
     register:(e,p)=>A.createUserWithEmailAndPassword(auth,e,p),
@@ -597,11 +622,15 @@ async function initFirebase(){
         throw e}
     },
     reset:e=>A.sendPasswordResetEmail(auth,e),
-    logout:()=>A.signOut(auth),
+    logout:async()=>{
+      if(pendingUid()||!navigator.onLine){toast(pendingUid()?'Ci sono modifiche non ancora inviate: aspetta che siano inviate prima di uscire.':'Sei offline: esci quando torna la rete.');return false}
+      try{localStorage.removeItem(SESS_K)}catch(_){}
+      await A.signOut(auth); return true;
+    },
     col:c=>F.collection(db,'users',S.user.uid,c),
-    async set(c,id,data){await F.setDoc(F.doc(db,'users',S.user.uid,c,id),data)},
-    async del(c,id){await F.deleteDoc(F.doc(db,'users',S.user.uid,c,id))},
-    async setSettings(data){await F.setDoc(F.doc(db,'users',S.user.uid,'settings','main'),data,{merge:true})},
+    async set(c,id,data){trackWrite();await sent(F.setDoc(F.doc(db,'users',S.user.uid,c,id),data))},
+    async del(c,id){trackWrite();await sent(F.deleteDoc(F.doc(db,'users',S.user.uid,c,id)))},
+    async setSettings(data){trackWrite();await sent(F.setDoc(F.doc(db,'users',S.user.uid,'settings','main'),data,{merge:true}))},
     subscribe(c,cb){unsubs.push(F.onSnapshot(this.col(c),snap=>cb(snap.docs.map(d=>({id:d.id,...d.data()}))),dbErr))},
     subscribeSettings(cb){unsubs.push(F.onSnapshot(F.doc(db,'users',S.user.uid,'settings','main'),d=>cb(d.exists()?d.data():{}),dbErr))},
     async photosOf(plantId){const q=F.query(this.col('photos'),F.where('plantId','==',plantId));const s=await F.getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()}))},
@@ -1290,7 +1319,7 @@ let rt=0;function scheduleRender(){clearTimeout(rt);rt=setTimeout(()=>{if(!docum
   btn.onclick=ev=>{ev.stopPropagation();const open=menu.hidden;menu.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(!open)hidePop();else $('#menuSet').focus()};
   $('#menuSet').onclick=()=>{closeMenu();go('impostazioni')};
   ml.onclick=ev=>{ev.stopPropagation();const open=pop.hidden;pop.hidden=!open;ml.setAttribute('aria-expanded',String(open));if(open)$('#logoutOk').focus()};
-  $('#logoutOk').onclick=async ev=>{ev.stopPropagation();closeMenu();try{await DB.logout()}catch(_){}location.hash='';location.reload()};
+  $('#logoutOk').onclick=async ev=>{ev.stopPropagation();closeMenu();let ok=true;try{ok=await DB.logout()!==false}catch(_){}if(!ok)return;location.hash='';location.reload()};
   document.addEventListener('click',ev=>{if(!pop.hidden&&!ev.target.closest('#logoutPop'))hidePop();if(!menu.hidden&&!ev.target.closest('.menu-wrap'))closeMenu()});
   menu.addEventListener('keydown',ev=>{const it=[...menu.querySelectorAll('[role=menuitem]')],i=it.indexOf(document.activeElement);
     if(ev.key==='ArrowDown'){ev.preventDefault();it[(i+1)%it.length].focus()}
@@ -1305,7 +1334,18 @@ setInterval(checkNotify,60000); document.addEventListener('visibilitychange',()=
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
   try{ if(cfgOk)await initFirebase(); else initLocal(); }catch(e){console.error(e);initLocal();toast('La configurazione incollata non è valida: ricopiala dalla console di Firebase (passo 5 della guida).')}
-  DB.onAuth(u=>{DB.stop&&S.user&&!u&&DB.stop();if(u)startSession(u);else{S.ready=false;S.user=null;showAuth()}});
+  DB.onAuth(u=>{
+    if(DB.stop&&S.user)DB.stop();
+    // Modifiche fatte offline con un altro account: non si mescolano, si entra con quell'account
+    if(u&&DB.pend()&&u.uid!==DB.pend()){authNote='Ci sono modifiche fatte offline con un altro account. Entra con quell\'account per inviarle.';DB.rawSignOut();return}
+    if(u){DB.release();DB.saveSession(u);startSession(u);return}
+    // Senza accesso ma offline: si entra con l'ultimo account usato su questo telefono, senza password
+    const s=DB.savedSession();
+    if(!navigator.onLine&&s&&s.uid){DB.guard();startSession({uid:s.uid,email:s.email||'',offline:true});return}
+    S.ready=false;S.user=null;showAuth();
+    if(authNote){const e=document.getElementById('aErr');if(e)e.textContent=authNote;authNote=''}
+    updateNet();
+});
 })();
 window.__S=S; window.__buildTasks=buildTasks;
 </script>
