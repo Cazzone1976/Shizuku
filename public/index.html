@@ -265,7 +265,7 @@ textarea.input{min-height:84px;resize:vertical}
     </div>
     <span id="userEmail"></span></header>
   <main id="view"></main>
-  <footer class="ver" id="versione">Versione del 14/11/2026, ore 22:54</footer>
+  <footer class="ver" id="versione" data-version>Versione del 14/11/2026, ore 22:54</footer>
 </div>
 <nav class="tabs hidden" id="tabs" aria-label="Sezioni"><div class="inner"></div></nav>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -1307,6 +1307,9 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
   DB.onAuth(u=>{DB.stop&&S.user&&!u&&DB.stop();if(u)startSession(u);else{S.ready=false;S.user=null;showAuth()}});
 })();
 window.__S=S; window.__buildTasks=buildTasks;
+</script>
+<script>
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>{const d=new Date(v.date),tz={timeZone:'Europe/Rome'};const txt='Versione del '+d.toLocaleDateString('it-IT',tz)+', ore '+d.toLocaleTimeString('it-IT',{...tz,hour:'2-digit',minute:'2-digit'})+' (build '+v.build+')';document.querySelectorAll('[data-version]').forEach(e=>e.textContent=txt);}).catch(()=>{});
 </script>
 </body>
 </html>
