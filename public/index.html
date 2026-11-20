@@ -1247,7 +1247,8 @@ function showAuth(){
     <button class="btn primary block" type="submit" id="aBtn">Entra</button>
     <button type="button" class="linkbtn" id="aRs">Password dimenticata?</button>
     <p class="mode-line"><button class="mode-toggle" id="aMode" type="button">Non hai un account? Registrati</button></p>
-    <p class="small muted" style="text-align:center;margin:0">Resti collegato finché non premi “Esci”.</p></form>`;
+    <p class="small muted" style="text-align:center;margin:0">Resti collegato finché non premi “Esci”.</p><p class="small" data-version style="text-align:center;margin:14px 0 0"></p>
+    </form>`;
   const err=(m,ok)=>{const e=$('#aErr');e.textContent=m;e.className='alert '+(ok?'info':'danger')+(m?'':' hidden')};
   err('');
   $('form',A).onsubmit=async e=>{e.preventDefault();const em=$('#aE').value.trim(),pw=$('#aP').value;if(!em||!pw){err('Scrivi email e password.');return}
@@ -1309,7 +1310,9 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 window.__S=S; window.__buildTasks=buildTasks;
 </script>
 <script>
-fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>{const d=new Date(v.date),tz={timeZone:'Europe/Rome'};const txt='Versione del '+d.toLocaleDateString('it-IT',tz)+', ore '+d.toLocaleTimeString('it-IT',{...tz,hour:'2-digit',minute:'2-digit'})+' (build '+v.build+')';document.querySelectorAll('[data-version]').forEach(e=>e.textContent=txt);}).catch(()=>{});
+(function(){const apply=()=>{if(!window.__VER)return;document.querySelectorAll('[data-version]').forEach(e=>{if(e.textContent!==window.__VER)e.textContent=window.__VER;});};
+new MutationObserver(apply).observe(document.body,{childList:true,subtree:true,characterData:true});
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(v=>{const d=new Date(v.date),tz={timeZone:'Europe/Rome'};window.__VER='Versione del '+d.toLocaleDateString('it-IT',tz)+', ore '+d.toLocaleTimeString('it-IT',{...tz,hour:'2-digit',minute:'2-digit'})+' (build '+v.build+')';apply();}).catch(()=>{});})();
 </script>
 </body>
 </html>
