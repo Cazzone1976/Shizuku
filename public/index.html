@@ -623,7 +623,7 @@ async function initFirebase(){
     },
     reset:e=>A.sendPasswordResetEmail(auth,e),
     logout:async()=>{
-      if(pendingUid()||!navigator.onLine){toast(pendingUid()?'Ci sono modifiche non ancora inviate: aspetta che siano inviate prima di uscire.':'Sei offline: esci quando torna la rete.');return false}
+      if(!navigator.onLine){toast('Sei offline: esci quando torna la rete.');return false}if(pendingUid()&&!confirm('Ci sono modifiche non ancora inviate: se esci ora si perdono. Vuoi uscire lo stesso?'))return false;
       try{localStorage.removeItem(SESS_K)}catch(_){}
       await A.signOut(auth); return true;
     },
