@@ -570,6 +570,32 @@ header.top.compact h1{font-size:17px;line-height:22px;font-weight:600;letter-spa
 .sheet .grab,.sheet .sh-head{touch-action:none;cursor:grab}
 
 @media (prefers-reduced-motion:reduce){#view.enter>*,#view.enter .pgrid>*,.fab,.hero-ini,.celebrate .cb{animation:none!important}.ring .pr{transition:none}nav.tabs .pill{transition:none}}
+
+.menu-sep{height:1px;background:var(--border);margin:6px 4px}
+.menu-lab{display:flex;align-items:center;gap:8px;padding:6px 14px 2px;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.menu-lab svg{width:16px;height:16px;color:var(--muted)}
+.menu{max-height:min(78vh,560px);overflow:auto}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
+.tbl th{position:sticky;top:0;text-align:left;font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:10px 14px;background:var(--soft);white-space:nowrap}
+.tbl td{padding:12px 14px;border-top:1px solid var(--border);vertical-align:top}
+.tbl tbody tr{cursor:pointer}.tbl tbody tr:hover,.tbl tbody tr:active{background:var(--soft)}
+.stat-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat-tile{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.stat-tile b{font-size:1.9rem;line-height:1.1;color:var(--primary);font-variant-numeric:tabular-nums}
+.stat-tile span{font-size:.82rem;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar-row{display:grid;grid-template-columns:minmax(70px,34%) 1fr auto;align-items:center;gap:10px;font-size:.9rem}
+.bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-t{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}
+.bar-t i{display:block;height:100%;border-radius:999px;background:var(--primary)}
+.bar-row b{font-variant-numeric:tabular-nums;min-width:1.5em;text-align:right}
+.menu .view-item[data-sort]{min-height:40px;padding:0 14px 0 40px;font-size:.95rem}
+.menu.glass{background:color-mix(in srgb,var(--card) 94%,transparent)}
+.tbl th{white-space:normal;padding:9px 10px}.tbl td{padding:10px;font-size:.86rem}
+body:has(.viewer,.sync-screen) .scrim{z-index:100}
+body:has(.viewer,.sync-screen) .sheet{z-index:101}
 </style>
 </head>
 <body>
@@ -861,6 +887,7 @@ const P = {
  repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
 };
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]||P.note}</svg>`;
+Object.assign(P,{chart:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',sort:'<path d="M3 6h13M3 12h9M3 18h5"/><path d="M19 7v10M16 14l3 3 3-3"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'});
 Object.assign(P,{
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -1244,18 +1271,31 @@ function choosePhoto(cb){const inp=document.createElement('input');inp.type='fil
   const run=cap=>{if(cap)inp.setAttribute('capture','environment');else inp.removeAttribute('capture');inp.onchange=async()=>{const f=inp.files[0];if(!f)return;s.close();toast('Elaboro la foto…');try{cb(await compress(f))}catch(e){toast('Foto non leggibile')}};inp.click()};
   $('[data-cam]',s.el).onclick=()=>run(true);$('[data-gal]',s.el).onclick=()=>run(false);
 }
-async function savePhoto(plantId,{data,thumb},caption='',date=today(),eventId=null){
-  const id=uid(); await DB.set('photos',id,{plantId,data,thumb,caption,date,eventId});
-  const p=S.plants.find(x=>x.id===plantId); if(p&&!p.cover){await DB.set('plants',p.id,{...strip(p),cover:thumb})}
+async function savePhoto(plantId,{data,thumb},caption='',date=today(),eventId=null,kind=''){
+  const id=uid(); await DB.set('photos',id,{plantId,data,thumb,caption,date,eventId,...(kind?{kind}:{})});
+  const p=S.plants.find(x=>x.id===plantId); if(p&&!p.cover&&kind!=='vaso'){await DB.set('plants',p.id,{...strip(p),cover:thumb})}
   delete S.photos[plantId]; return id;
 }
 const strip=o=>{const c={...o};delete c.id;return c};
+function photoMeta(cb){const body=document.createElement('div');let kind='';
+  body.innerHTML=`<label class="field"><span class="lab">Didascalia (facoltativa)</span><input class="input" id="phCap" maxlength="120" placeholder="es. Dopo la potatura di struttura" autocomplete="off"></label><div class="seg" role="group" aria-label="Soggetto della foto">${[['','Pianta'],['vaso','Vaso']].map(([k,l])=>`<button type="button" data-k="${k}" aria-selected="${k===''}">${l}</button>`).join('')}</div>`;
+  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';foot.innerHTML=`<button class="btn grow" data-c>Senza didascalia</button><button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
+  const s=sheet({title:'Dettagli della foto',body,foot});
+  $$('[data-k]',body).forEach(b=>b.onclick=()=>{kind=b.dataset.k;$$('[data-k]',body).forEach(x=>x.setAttribute('aria-selected',String(x===b)))});
+  $('[data-c]',foot).onclick=()=>{s.close();cb({caption:'',kind})};
+  $('[data-s]',foot).onclick=()=>{const c=$('#phCap',body).value.trim();s.close();cb({caption:c,kind})};
+}
+function editCaption(p,done){const body=document.createElement('div');body.innerHTML=`<label class="field"><span class="lab">Didascalia</span><input class="input" id="phCap" maxlength="120" value="${esc(p.caption||'')}" autocomplete="off"></label>`;
+  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';foot.innerHTML=`<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
+  const s=sheet({title:'Didascalia',body,foot});$('[data-c]',foot).onclick=s.close;
+  $('[data-s]',foot).onclick=async()=>{const c=$('#phCap',body).value.trim();try{await DB.set('photos',p.id,{...strip(p),caption:c});p.caption=c;s.close();done()}catch(e){console.error(e);toast('Didascalia non salvata')}};}
 async function photosOf(pid){if(!S.photos[pid])S.photos[pid]=(await DB.photosOf(pid)).sort((a,b)=>b.date.localeCompare(a.date));return S.photos[pid]}
 function viewPhoto(list,i){
   const v=document.createElement('div');v.className='viewer';v.setAttribute('role','dialog');v.setAttribute('aria-label','Foto');
-  const draw=()=>{const p=list[i];const pl=S.plants.find(x=>x.id===p.plantId);v.innerHTML=`<div class="bar"><button class="iconbtn" data-x aria-label="Chiudi">${ic('x')}</button><div class="grow"><b>${esc(pl?.nome||'')}</b><div class="tiny">${fmtDate(p.date,{year:true})} · ${i+1}/${list.length}</div></div><button class="iconbtn" data-cover aria-label="Usa come copertina">${ic('star')}</button><button class="iconbtn" data-del aria-label="Elimina foto">${ic('trash')}</button></div><img alt="${esc(p.caption||'Foto della pianta')}" src="${p.data}"><div class="cap row"><button class="iconbtn" data-prev aria-label="Precedente" ${i?'':'disabled'}>${ic('back')}</button><span class="grow" style="text-align:center">${esc(p.caption||'')}</span><button class="iconbtn" data-next aria-label="Successiva" ${i<list.length-1?'':'disabled'}>${ic('chev')}</button></div>`;
+  const draw=()=>{const p=list[i];const pl=S.plants.find(x=>x.id===p.plantId);v.innerHTML=`<div class="bar"><button class="iconbtn" data-x aria-label="Chiudi">${ic('x')}</button><div class="grow"><b>${esc(pl?.nome||'')}</b><div class="tiny">${fmtDate(p.date,{year:true})}${p.kind==='vaso'?' · vaso':''} · ${i+1}/${list.length}</div></div><button class="iconbtn" data-cap aria-label="Modifica didascalia">${ic('edit')}</button><button class="iconbtn" data-cover aria-label="Usa come copertina">${ic('star')}</button><button class="iconbtn" data-del aria-label="Elimina foto">${ic('trash')}</button></div><img alt="${esc(p.caption||'Foto della pianta')}" src="${p.data}"><div class="cap row"><button class="iconbtn" data-prev aria-label="Precedente" ${i?'':'disabled'}>${ic('back')}</button><span class="grow" style="text-align:center">${esc(p.caption||'')}</span><button class="iconbtn" data-next aria-label="Successiva" ${i<list.length-1?'':'disabled'}>${ic('chev')}</button></div>`;
     $('[data-x]',v).onclick=()=>{v.remove();document.removeEventListener('keydown',kd)};
     $('[data-prev]',v).onclick=()=>{if(i>0){i--;draw()}};$('[data-next]',v).onclick=()=>{if(i<list.length-1){i++;draw()}};
+    $('[data-cap]',v).onclick=()=>editCaption(p,draw);
     $('[data-cover]',v).onclick=async()=>{const pl=S.plants.find(x=>x.id===p.plantId);if(pl){await DB.set('plants',pl.id,{...strip(pl),cover:p.thumb});toast('Copertina aggiornata')}};
     $('[data-del]',v).onclick=async()=>{if(!(await askConfirm({title:'Eliminare questa foto?'})))return;await DB.del('photos',p.id);delete S.photos[p.plantId];list.splice(i,1);if(!list.length){v.remove();render();return}i=Math.min(i,list.length-1);draw();render()};
     let x0=null;const img=$('img',v);img.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});img.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(dx>50&&i>0){i--;draw()}else if(dx<-50&&i<list.length-1){i++;draw()}x0=null})};
@@ -1277,7 +1317,7 @@ function render(){
   if(!S.ready)return; renderTabs(); $$('.fab').forEach(f=>f.remove());
   const V=$('#view'); const r=route;
   $('#versione').hidden=r.name==='impostazioni';
-  ({oggi:vOggi,piante:vPiante,plant:vPlant,calendario:vCal,prodotti:vProdotti,guida:vGuida,specie:vSpecie,guida2:vGuidaTema,impostazioni:vSettings}[r.name]||vOggi)(V,r.arg);
+  ({oggi:vOggi,piante:vPiante,plant:vPlant,calendario:vCal,prodotti:vProdotti,guida:vGuida,specie:vSpecie,guida2:vGuidaTema,impostazioni:vSettings,statistiche:vStats}[r.name]||vOggi)(V,r.arg);
   enterView(V);
 }
 function fab(label,icon,fn){const b=document.createElement('button');b.className='fab'+(fabMini?' mini':'');b.setAttribute('aria-label',label);b.innerHTML=`${ic(icon)}<span>${label}</span>`;b.onclick=fn;document.body.append(b)}
@@ -1310,18 +1350,30 @@ function vOggi(V){
 /* ================== VISTA: PIANTE ================== */
 let plantQuery='';
 let plantView=lsGet('bonsai.vista','grid');
-const VISTE=[['grid','Griglia','grid'],['list','Lista','list'],['dense','Compatto','rows']];
+const VISTE=[['grid','Griglia','grid'],['list','Lista','list'],['dense','Compatto','rows'],['table','Tabella','table']];
+const ORDINI=[['nome','Nome'],['specie','Specie'],['inserimento','Inserimento'],['eta','Età'],['scadenza','Scadenza']];
+let plantSort=lsGet('bonsai.ordine','nome'); if(!ORDINI.some(o=>o[0]===plantSort))plantSort='nome';
+function sortPlants(list){const nm=(a,b)=>(a.nome||'').localeCompare(b.nome||''),sp=p=>spec(p.speciesId)?.nome||p.speciesAltra||'~';
+  if(plantSort==='specie')return list.sort((a,b)=>sp(a).localeCompare(sp(b))||nm(a,b));
+  if(plantSort==='inserimento')return list.sort((a,b)=>String(a.created||'').localeCompare(String(b.created||''))||nm(a,b));
+  if(plantSort==='eta')return list.sort((a,b)=>(+b.eta||0)-(+a.eta||0)||nm(a,b));
+  if(plantSort==='scadenza'){const m={};list.forEach(p=>{const n=nextFor(p.id);m[p.id]=n?n.date:'9999-99-99'});return list.sort((a,b)=>m[a.id].localeCompare(m[b.id])||nm(a,b))}
+  return list.sort(nm)}
+function tableHTML(list){return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nome</th><th>Specie</th><th>Età</th><th>Prossimo lavoro</th></tr></thead><tbody>${list.map(p=>{const sp=spec(p.speciesId);const n=nextFor(p.id);return `<tr data-p="${p.id}"><td><b>${esc(p.nome)}</b></td><td>${esc(sp?.nome||p.speciesAltra||'—')}</td><td>${p.eta?esc(p.eta)+' anni':'—'}</td><td>${n?esc(n.title)+' · '+esc(n.until?'questo mese':relDate(n.date)):'—'}</td></tr>`}).join('')}</tbody></table></div>`}
 function nextFor(pid){const td=today();const T=buildTasks(td,addDays(td,30)).filter(t=>t.plantIds.includes(pid)&&!isDone(t)&&!isSkip(t)&&!t.garden);return T[0]}
-function viewMenuHTML(){const cur=VISTE.find(v=>v[0]===plantView)||VISTE[0];return `<div class="menu-wrap"><button type="button" class="iconbtn" id="viewBtn" aria-label="Stile della lista" title="Stile della lista" aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu">${ic(cur[2])}</button><div class="menu glass" id="viewMenu" role="menu" hidden>${VISTE.map(([v,l,i])=>`<button type="button" role="menuitemradio" class="view-item" data-view="${v}" aria-checked="${v===plantView}">${ic(i,'sm')}<span>${l}</span><b class="chk">✓</b></button>`).join('')}</div></div>`}
+function viewMenuHTML(){const cur=VISTE.find(v=>v[0]===plantView)||VISTE[0];return `<button type="button" class="iconbtn" id="statBtn" aria-label="Statistiche" title="Statistiche">${ic('chart')}</button><div class="menu-wrap"><button type="button" class="iconbtn" id="viewBtn" aria-label="Stile della lista" title="Stile della lista" aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu">${ic(cur[2])}</button><div class="menu glass" id="viewMenu" role="menu" hidden>${VISTE.map(([v,l,i])=>`<button type="button" role="menuitemradio" class="view-item" data-view="${v}" aria-checked="${v===plantView}">${ic(i,'sm')}<span>${l}</span><b class="chk">✓</b></button>`).join('')}<div class="menu-sep" role="separator"></div><div class="menu-lab">${ic('sort','sm')} Ordina per</div>${ORDINI.map(([v,l])=>`<button type="button" role="menuitemradio" class="view-item" data-sort="${v}" aria-checked="${v===plantSort}"><span>${l}</span><b class="chk">✓</b></button>`).join('')}</div></div>`}
 function bindViewMenu(){const b=$('#viewBtn'),m=$('#viewMenu');if(!b)return;b.onclick=e=>{e.stopPropagation();const o=m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',String(o))};
-  $$('[data-view]',m).forEach(x=>x.onclick=()=>{plantView=x.dataset.view;lsSet('bonsai.vista',plantView);render()})}
+  $$('[data-view]',m).forEach(x=>x.onclick=()=>{plantView=x.dataset.view;lsSet('bonsai.vista',plantView);render()});
+  $$('[data-sort]',m).forEach(x=>x.onclick=()=>{plantSort=x.dataset.sort;lsSet('bonsai.ordine',plantSort);render()});
+  const sb=$('#statBtn');if(sb)sb.onclick=()=>go('statistiche')}
 document.addEventListener('click',e=>{const m=$('#viewMenu');if(m&&!m.hidden&&!e.target.closest('.menu-wrap')){m.hidden=true;const b=$('#viewBtn');b&&b.setAttribute('aria-expanded','false')}});
 function vPiante(V){
   setHeader('Le mie piante',{acts:viewMenuHTML()});bindViewMenu();
-  const list=S.plants.filter(p=>!p.archiviata).filter(p=>(p.nome+' '+(spec(p.speciesId)?.nome||p.speciesAltra||'')).toLowerCase().includes(plantQuery.toLowerCase())).sort((a,b)=>a.nome.localeCompare(b.nome));
+  const list=S.plants.filter(p=>!p.archiviata).filter(p=>(p.nome+' '+(spec(p.speciesId)?.nome||p.speciesAltra||'')).toLowerCase().includes(plantQuery.toLowerCase()));
+  sortPlants(list);
   const card=p=>{const s=spec(p.speciesId);const n=nextFor(p.id);return `<div class="sw" data-sw="${p.id}"><div class="sw-bg sw-edit"><button type="button" class="sw-act" data-edit="${p.id}" tabindex="-1">${ic('edit')}<span>Modifica</span></button></div><div class="sw-bg sw-del"><button type="button" class="sw-act" data-del="${p.id}" tabindex="-1">${ic('trash')}<span>Elimina</span></button></div><button class="pcard" data-p="${p.id}"><div class="ph" ${p.cover?`style="background-image:url('${p.cover}')"`:''}>${p.cover?'':ic('tree')}</div><div class="bd"><h3>${esc(p.nome)}</h3><div class="small muted">${esc(s?.nome||p.speciesAltra||'Specie non indicata')}${p.stadio?' · '+esc(STADI.find(x=>x.v===p.stadio)?.l||''):''}</div>${n?`<div class="due"><span class="tag k-${n.kind}" style="color:var(--kc)">${ic(KIND[n.kind].i,'sm')} ${esc(n.title)} · ${esc(n.until?'questo mese':relDate(n.date))}</span></div>`:''}</div></button></div>`};
   V.innerHTML=`<div class="filter-bar"><label class="search">${ic('search','sm')}<span class="sr">Cerca per nome o specie</span><input id="q" type="search" placeholder="Filtrare" value="${esc(plantQuery)}" autocomplete="off"></label></div>
-   ${list.length?`<div class="pgrid ${plantView}">${list.map(card).join('')}</div>`
+   ${list.length?`${plantView==='table'?tableHTML(list):`<div class="pgrid ${plantView}">${list.map(card).join('')}</div>`}`
    :`<div class="card empty">${ic('tree')}<h2>${S.plants.length?'Nessun risultato':'Nessuna pianta'}</h2><p>${S.plants.length?'Prova un altro nome.':'Aggiungi le piante che hai in giardino.'}</p></div>`}
    ${S.plants.some(p=>p.archiviata)?`<div class="sec-title">Archiviate</div>${S.plants.filter(p=>p.archiviata).map(p=>`<button class="pchip" data-p="${p.id}">${avatar(p)}${esc(p.nome)}</button>`).join(' ')}`:''}`;
   const q=$('#q');q.oninput=()=>{plantQuery=q.value;const pos=q.selectionStart;vPiante(V);const n=$('#q');n.focus();n.setSelectionRange(pos,pos)};
@@ -1372,7 +1424,7 @@ async function vPlant(V,id){
   <div class="seg" role="tablist">${[['diario','Diario'],['foto','Foto'],['scadenze','Scadenze'],['info','Scheda']].map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${plantTab===k}">${l}</button>`).join('')}</div>
   <div id="ptab"></div>`;
   $$('[data-t]',V).forEach(b=>b.onclick=()=>{plantTab=b.dataset.t;vPlant(V,id)});
-  $('#addPh').onclick=()=>choosePhoto(async ph=>{await savePhoto(id,ph);toast('Foto salvata');plantTab='foto';render()});
+  $('#addPh').onclick=()=>choosePhoto(ph=>photoMeta(async m=>{await savePhoto(id,ph,m.caption,today(),null,m.kind);toast('Foto salvata');plantTab='foto';render()}));
   $('#addRem').onclick=()=>openReminderForm({plantId:id});
   const T=$('#ptab');
   if(plantTab==='diario'){
@@ -1386,7 +1438,7 @@ async function vPlant(V,id){
   } else if(plantTab==='foto'){
     T.innerHTML=`<p class="muted small">Caricamento…</p>`;
     const ph=await photosOf(id); if(route.arg!==id||plantTab!=='foto')return;
-    T.innerHTML=ph.length?`<p class="small muted">${ph.length} foto, dalla più recente. Tocca per ingrandire, scorri per confrontare.</p><div class="photos">${ph.map((x,i)=>`<button data-i="${i}" style="background-image:url('${x.thumb}')" aria-label="Foto del ${fmtDate(x.date)}"><span>${fmtDate(x.date,{short:true,year:true})}</span></button>`).join('')}</div>`
+    T.innerHTML=ph.length?`<p class="small muted">${ph.length} foto, dalla più recente. Tocca per ingrandire, scorri per confrontare.</p><div class="photos">${ph.map((x,i)=>`<button data-i="${i}" style="background-image:url('${x.thumb}')" aria-label="Foto del ${fmtDate(x.date)}"><span>${fmtDate(x.date,{short:true,year:true})}${x.kind==='vaso'?' · vaso':''}</span></button>`).join('')}</div>`
       :`<div class="card empty" style="margin-top:12px">${ic('camera')}<p>Nessuna foto. Fotografa la pianta ogni tanto: potrai rivedere come cambia negli anni.</p></div>`;
     $$('[data-i]',T).forEach(b=>b.onclick=()=>viewPhoto(ph,+b.dataset.i));
   } else if(plantTab==='scadenze'){
@@ -1400,6 +1452,8 @@ async function vPlant(V,id){
       <dt>Concime</dt><dd>${esc(PIANI.find(x=>x.v===(p.piano||'auto'))?.l)}${(p.piano||'auto')==='auto'?' → '+esc(PIANI.find(x=>x.v===plan)?.l||''):''}</dd>
       <dt>Origine</dt><dd>${esc(p.origine||'—')}${p.anno?' · dal '+p.anno:''}</dd>
       <dt>Stile</dt><dd>${esc(p.stile||'—')}</dd>
+      <dt>Età</dt><dd>${p.eta?esc(p.eta)+' anni (stimata)':'—'}</dd>
+      <dt>Dimensioni</dt><dd>${esc([p.altezza?'altezza '+p.altezza+' cm':'',p.tronco?'tronco ⌀ '+p.tronco+' cm':''].filter(Boolean).join(' · ')||'—')}</dd>
       <dt>Posizione</dt><dd>${esc(p.posizione||'—')}</dd>
       <dt>Vaso</dt><dd>${esc(p.vaso||'—')}</dd>
       <dt>Ultimo rinvaso</dt><dd>${lr?fmtDate(lr,{year:true}):'—'}</dd>
@@ -1428,6 +1482,7 @@ function openPlantForm(p){
   body.append(spF,altBox,opt('Stadio','stadio',STADI,'Decide il concime della tabella: formazione → Mix 1, intermedia → Mix 2, mantenimento → Mix 3.'),opt('Piano di concimazione','piano',PIANI),opt('Ottenuto da','origine',ORIGINI),opt('Anno di inizio lavorazione','anno',years),opt('Stile','stile',STILI),rinF);
   const more=document.createElement('div');more.innerHTML=`<label class="field"><span class="lab">Posizione in giardino</span><input class="input" id="fPos" value="${esc(f.posizione||'')}" placeholder="es. bancale sud, mezz'ombra"></label>
    <label class="field"><span class="lab">Vaso</span><input class="input" id="fVaso" value="${esc(f.vaso||'')}" placeholder="es. Tokoname ovale 30 cm, non smaltato"></label>
+   <div class="row3"><label class="field"><span class="lab">Età (anni)</span><input class="input" id="fEta" type="number" inputmode="numeric" min="0" max="999" value="${esc(f.eta??'')}" placeholder="stimata"></label><label class="field"><span class="lab">Altezza (cm)</span><input class="input" id="fAltez" type="number" inputmode="decimal" min="0" value="${esc(f.altezza??'')}"></label><label class="field"><span class="lab">Tronco ⌀ (cm)</span><input class="input" id="fTronco" type="number" inputmode="decimal" min="0" value="${esc(f.tronco??'')}"></label></div>
    <label class="toggle"><input type="checkbox" id="fSeg" ${f.seguiScheda!==false?'checked':''}><span><b>Segui la scheda della specie</b><br><span class="small muted">Promemoria per potatura, germogli, filo, defogliazione, rinvaso e trattamenti consigliati.</span></span></label>
    <label class="field" style="margin-top:10px"><span class="lab">Note</span><textarea class="input" id="fNote" placeholder="Problemi riscontrati, soluzioni adottate, obiettivi…">${esc(f.note||'')}</textarea></label>
    ${!isNew?`<div class="row wrap" style="gap:8px;margin-top:6px"><button class="btn sm" id="fArch">${f.archiviata?'Ripristina':'Archivia'}</button><button class="btn sm danger" id="fDel">${ic('trash','sm')} Elimina</button></div>`:''}
@@ -1439,6 +1494,7 @@ function openPlantForm(p){
   $('[data-s]',foot).onclick=async()=>{
     f.nome=$('#fNome',body).value.trim(); if(!f.nome){$('#fNome',body).focus();toast('Dai un nome alla pianta');return}
     f.posizione=$('#fPos',body).value.trim();f.vaso=$('#fVaso',body).value.trim();f.note=$('#fNote',body).value.trim();f.seguiScheda=$('#fSeg',body).checked;
+    const num=q=>{const v=$(q,body).value.trim();return v===''||isNaN(+v)?undefined:+v};f.eta=num('#fEta');f.altezza=num('#fAltez');f.tronco=num('#fTronco');
     if(f.speciesId!=='altra'){delete f.speciesAltra;delete f.tipoAltra}
     const id=f.id; await DB.set('plants',id,strip(Object.fromEntries(Object.entries(f).filter(([k,v])=>v!==undefined))));s.close();toast('Pianta salvata');if(isNew)go('plant',id);
   };
@@ -1564,6 +1620,24 @@ function exportICS(){
   toast(`${T.length} scadenze esportate`);
 }
 
+/* ================== VISTA: STATISTICHE ================== */
+function vStats(V){
+  setHeader('Statistiche',{backBtn:true});
+  const att=S.plants.filter(p=>!p.archiviata),arch=S.plants.length-att.length,td=today();
+  const count=(arr,f)=>{const m={};arr.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))};
+  const bars=rows=>{if(!rows.length)return `<p class="muted small">Ancora nessun dato.</p>`;const max=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,n])=>`<div class="bar-row"><span class="bar-l">${esc(l)}</span><span class="bar-t"><i style="width:${Math.max(4,n/max*100)}%"></i></span><b>${n}</b></div>`).join('')}</div>`};
+  const next30=groupTasks(buildTasks(td,addDays(td,30)).filter(t=>!isDone(t)&&!isSkip(t))).length;
+  const ages=att.map(p=>+p.eta).filter(n=>n>0);
+  const mesi=[];for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mesi.push([d.getFullYear()+'-'+pad(d.getMonth()+1),MESI[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2)])}
+  const perMese=mesi.map(([k,l])=>[l,S.events.filter(e=>(e.date||'').slice(0,7)===k).length]);
+  const tile=(n,l)=>`<div class="stat-tile"><b>${n}</b><span>${l}</span></div>`;
+  V.innerHTML=`<div class="stat-tiles">${tile(att.length,'Piante attive')}${tile(arch,'Archiviate')}${tile(S.events.length,'Interventi registrati')}${tile(next30,'Scadenze in 30 giorni')}${ages.length?tile(Math.round(ages.reduce((a,b)=>a+b,0)/ages.length),'Età media (anni)'):''}</div>
+  <div class="sec-title">Per specie</div><div class="card">${bars(count(att,p=>spec(p.speciesId)?.nome||p.speciesAltra||'Non indicata'))}</div>
+  <div class="sec-title">Per stadio</div><div class="card">${bars(count(att,p=>STADI.find(x=>x.v===p.stadio)?.l||'Non indicato'))}</div>
+  <div class="sec-title">Interventi negli ultimi 12 mesi</div><div class="card">${S.events.length?bars(perMese.map(([l,n])=>[l,n]).filter(r=>true)):bars([])}</div>
+  <div class="sec-title">Per tipo di intervento</div><div class="card">${bars(count(S.events,e=>evType(e.type).l).slice(0,10))}</div>`;
+}
+
 /* ================== VISTA: PRODOTTI ================== */
 let prodTab='agro',prodQ='';
 const statoTag=a=>a.stato==='revocato'?`<span class="tag danger">${ic('alert','sm')} Revocato</span>`:a.stato==='verifica'?`<span class="tag warn">Da verificare</span>`:a.stato==='attenzione'?`<span class="tag warn">Leggi nota</span>`:`<span class="tag ok">OK</span>`;
@@ -1685,6 +1759,8 @@ function vSettings(V){
    <p class="fs-note">Quando l'app è aperta (o installata sulla schermata Home) ti avviso delle scadenze del giorno. Per avere gli avvisi anche ad app chiusa, esporta le scadenze nel calendario del telefono.</p>
    <p class="fs-h">Dati</p>
    <div class="fs-card">
+    <button type="button" class="fs-row fs-action" id="sStat"><span>Statistiche della collezione</span><span class="fs-val">›</span></button>
+    <button type="button" class="fs-row fs-action" id="sRep"><span>Report per inventario o assicurazione</span><span class="fs-val">›</span></button>
     <button type="button" class="fs-row fs-action" id="sSync"><span>Salvataggio o ripristino</span><span class="fs-val">›</span></button>
     <div class="fs-row"><span>Archivio</span><span class="fs-val">${DB.mode==='firebase'?'Firebase':'Solo questo dispositivo'}</span></div>
    </div>
@@ -1702,7 +1778,7 @@ function vSettings(V){
   $('#sReset').onclick=async()=>{if(!(await askConfirm({title:'Ripristinare i predefiniti?',detail:'Tornano il colore verde bonsai e il tema automatico.',ok:'Ripristina',danger:false,icon:'repeat'})))return;lsSet(LS_TEMA,null);lsSet(LS_COL,null);applyTheme();applyColore();render();toast('Aspetto ripristinato')};
   $('#sNotif').onclick=async()=>{if(!('Notification' in window)){toast('Questo browser non supporta le notifiche. Su iPhone: aggiungi l\'app alla schermata Home.');return}const p=await Notification.requestPermission();if(p==='granted'){notify('Coltivazione Bonsai','Le notifiche sono attive.');render()}else toast('Permesso negato')};
   $('#sIcs').onclick=exportICS;
-  $('#sSync').onclick=openSync;
+  $('#sSync').onclick=openSync;$('#sStat').onclick=()=>go('statistiche');$('#sRep').onclick=openReport;
 }
 function openColore(){
   const cur=colIdx();const body=document.createElement('div');
@@ -1712,15 +1788,46 @@ function openColore(){
 }
 
 /* ================== SALVATAGGIO O RIPRISTINO ================== */
+async function buildBackup(){const photos=await DB.allPhotos();return{version:1,exported:new Date().toISOString(),plants:S.plants,events:S.events,reminders:S.reminders,done:Object.entries(S.done).map(([id,v])=>({id,...v})),settings:S.settings,photos}}
+async function shareBackup(){
+  busy('Preparo il backup…');let file;
+  try{file=new File([JSON.stringify(await buildBackup())],`bonsai-backup-${today()}.json`,{type:'application/json'})}catch(e){console.error(e);toast('Backup non riuscito');return}finally{busy(false)}
+  const ok=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  const body=document.createElement('div');
+  body.innerHTML=`<p class="small muted">${ok?"Invialo a un'altra app: Messaggi, Mail, Drive, AirDrop…":'Questo browser non può condividere file: puoi scaricarlo.'}</p><div class="stack" style="margin-top:12px">${ok?`<button class="btn block primary" data-sh>${ic('share')} Condividi</button>`:''}<button class="btn block" data-dl>${ic('download')} Scarica il file</button></div>`;
+  const s=sheet({title:'Condividi il backup',body});
+  const b=$('[data-sh]',body);if(b)b.onclick=async()=>{try{await navigator.share({files:[file],title:'Backup bonsai'});s.close()}catch(e){if(e&&e.name!=='AbortError')toast('Condivisione non riuscita')}};
+  $('[data-dl]',body).onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);s.close()};
+}
+async function openReport(){
+  busy('Preparo il report…');let html;const td=today();
+  try{
+    const all=await DB.allPhotos();const byP={};all.forEach(x=>(byP[x.plantId]=byP[x.plantId]||[]).push(x));
+    const att=S.plants.filter(p=>!p.archiviata).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+    const fd=d=>d?fmtDate(d,{year:true}):'';
+    const row=(l,v)=>v?`<tr><th>${esc(l)}</th><td>${esc(v)}</td></tr>`:'';
+    const sec=att.map((p,i)=>{
+      const sp=spec(p.speciesId),r=lastRepot(p);
+      const evs=S.events.filter(e=>(e.plantIds||[]).includes(p.id)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+      const ph=(byP[p.id]||[]).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+      return `<section class="pl"><h2><span class="n">${i+1}</span>${esc(p.nome)}</h2><div class="g">${p.cover?`<img class="cv" src="${p.cover}" alt="">`:''}<table>${row('Specie',sp?.nome||p.speciesAltra||'')}${row('Nome botanico',sp?.sottotitolo||'')}${row('Stadio',STADI.find(x=>x.v===p.stadio)?.l||'')}${row('Origine',(p.origine||'')+(p.anno?' · dal '+p.anno:''))}${row('Stile',p.stile||'')}${row('Età stimata',p.eta?p.eta+' anni':'')}${row('Altezza',p.altezza?p.altezza+' cm':'')}${row('Tronco',p.tronco?'⌀ '+p.tronco+' cm':'')}${row('Vaso',p.vaso||'')}${row('Posizione',p.posizione||'')}${row('Ultimo rinvaso',fd(r))}${row('Note',p.note||'')}</table></div>
+      ${ph.length?`<div class="ph">${ph.map(x=>`<figure><img src="${x.thumb}" alt=""><figcaption>${esc(fd(x.date))}${x.kind==='vaso'?' · vaso':''}${x.caption?' · '+esc(x.caption):''}</figcaption></figure>`).join('')}</div>`:''}
+      ${evs.length?`<table class="ev"><thead><tr><th>Data</th><th>Intervento</th><th>Dettagli</th></tr></thead><tbody>${evs.map(e=>{const pr=e.productId?prod(e.productId):null;return `<tr><td>${esc(fd(e.date))}</td><td>${esc(evType(e.type).l)}</td><td>${esc([pr?.nome||e.productText||'',e.note||''].filter(Boolean).join(' – '))}</td></tr>`}).join('')}</tbody></table>`:''}</section>`}).join('');
+    html=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inventario bonsai ${td}</title><style>
+body{font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;color:#1d2a22;margin:0;padding:24px;max-width:900px;margin-inline:auto}h1{margin:0 0 4px}h2{font-size:18px;margin:0 0 8px;display:flex;align-items:center;gap:10px}.n{background:#2f7d4f;color:#fff;border-radius:999px;min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}.sub{color:#5b6b61;margin:0 0 18px}.pl{border:1px solid #d6ddd8;border-radius:12px;padding:14px 16px;margin:0 0 16px;break-inside:avoid}.g{display:flex;gap:14px;align-items:flex-start}.cv{width:140px;height:140px;object-fit:cover;border-radius:10px;flex:none}table{border-collapse:collapse;width:100%}th{text-align:left;color:#5b6b61;font-weight:600;padding:3px 12px 3px 0;white-space:nowrap;vertical-align:top;width:1%}td{padding:3px 0}.ph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.ph figure{margin:0;width:120px}.ph img{width:120px;height:90px;object-fit:cover;border-radius:8px}.ph figcaption{font-size:11px;color:#5b6b61}.ev{margin-top:8px;font-size:13px}.ev th,.ev td{border-top:1px solid #e6ebe7;padding:4px 8px 4px 0}.ev thead th{border-top:0}.bar{margin:0 0 18px}button{font:inherit;padding:8px 16px;border-radius:999px;border:0;background:#2f7d4f;color:#fff;cursor:pointer}@media print{.bar{display:none}body{padding:0}}</style></head><body><div class="bar"><button onclick="print()">Stampa o salva in PDF</button></div><h1>Inventario bonsai</h1><p class="sub">${att.length} piante · ${esc(fmtDate(td,{year:true}))}</p>${sec||'<p>Nessuna pianta.</p>'}</body></html>`;
+  }catch(e){console.error(e);toast('Report non riuscito');return}finally{busy(false)}
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));const w=window.open(url,'_blank');
+  if(!w)dl(html,'text/html',`bonsai-report-${td}.html`);else setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 async function makeBackup(){busy('Preparo il backup…');try{const photos=await DB.allPhotos();const data={version:1,exported:new Date().toISOString(),plants:S.plants,events:S.events,reminders:S.reminders,done:Object.entries(S.done).map(([id,v])=>({id,...v})),settings:S.settings,photos};dl(JSON.stringify(data),'application/json',`bonsai-backup-${today()}.json`);toast('Backup creato')}catch(e){console.error(e);toast('Backup non riuscito')}finally{busy(false)}}
 function restoreBackup(){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=async()=>{let d;try{d=JSON.parse(await i.files[0].text())}catch(e){toast('File non valido');return}
   if(!(await askConfirm({title:'Ripristinare il backup?',detail:`Verranno importati ${d.plants?.length||0} piante, ${d.events?.length||0} interventi e ${d.photos?.length||0} foto. I dati con lo stesso identificativo vengono sovrascritti, gli altri restano.`,ok:'Ripristina',danger:false,icon:'upload'})))return;
   busy('Ripristino in corso…');try{for(const c of COLS)for(const x of (d[c]||[])){const {id,...v}=x;await DB.set(c,id,v)}if(d.settings)await DB.setSettings(d.settings);S.photos={};toast('Ripristino completato')}catch(e){console.error(e);toast('Ripristino non riuscito')}finally{busy(false)}};i.click()}
 function exportCSV(){
   const q=v=>{const s=String(v??'');return /[";\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const head=['Nome','Specie','Stadio','Posizione','Vaso','Ultimo rinvaso','Archiviata','Prossimo lavoro','Note'];
+  const head=['Nome','Specie','Stadio','Età (anni)','Altezza (cm)','Tronco (cm)','Posizione','Vaso','Ultimo rinvaso','Archiviata','Prossimo lavoro','Note'];
   const rows=S.plants.slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(p=>{const n=p.archiviata?null:nextFor(p.id);const r=lastRepot(p);
-    return [p.nome,spec(p.speciesId)?.nome||p.speciesAltra||'',STADI.find(x=>x.v===p.stadio)?.l||'',p.posizione||'',p.vaso||'',r&&/^\d{4}-\d\d-\d\d$/.test(r)?fmtDate(r,{year:true}):(r||''),p.archiviata?'Sì':'',n?`${n.title} (${n.until?'questo mese':fmtDate(n.date,{year:true})})`:'',p.note||'']});
+    return [p.nome,spec(p.speciesId)?.nome||p.speciesAltra||'',STADI.find(x=>x.v===p.stadio)?.l||'',p.eta??'',p.altezza??'',p.tronco??'',p.posizione||'',p.vaso||'',r&&/^\d{4}-\d\d-\d\d$/.test(r)?fmtDate(r,{year:true}):(r||''),p.archiviata?'Sì':'',n?`${n.title} (${n.until?'questo mese':fmtDate(n.date,{year:true})})`:'',p.note||'']});
   dl('﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8',`bonsai-piante-${today()}.csv`);toast(`${rows.length} piante esportate`)}
 function openSync(){
   const fb=DB.mode==='firebase';const el=document.createElement('div');el.className='sync-screen';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Salvataggio o ripristino');
@@ -1731,16 +1838,16 @@ function openSync(){
     <p class="sync-status">${fb?`Collegata a Firebase${S.user&&S.user.email?' con '+esc(S.user.email):''}. Piante, interventi, promemoria e foto sono uguali su tutti i tuoi dispositivi.`:'Firebase non è configurato: i dati restano su questo dispositivo.'}</p>
     ${fb?'<p class="sync-note">Le modifiche partono subito. Senza rete restano sul telefono e vengono inviate quando torna la connessione.</p>':''}</section>
    <section class="sync-card"><div class="sync-card-head">${ic('save')}<h2>Backup manuale</h2></div>
-    <div class="sync-btns"><button type="button" class="sync-btn" data-a="exp">${ic('download')}<span>Crea un backup</span></button><button type="button" class="sync-btn" data-a="imp">${ic('upload')}<span>Ripristina un backup</span></button></div>
+    <div class="sync-btns"><button type="button" class="sync-btn" data-a="exp">${ic('download')}<span>Crea un backup</span></button><button type="button" class="sync-btn" data-a="shr">${ic('share')}<span>Condividi il backup</span></button><button type="button" class="sync-btn" data-a="imp">${ic('upload')}<span>Ripristina un backup</span></button></div>
     <p class="sync-note">Il backup è un file con piante, interventi, promemoria, impostazioni e foto. Ripristinandolo, i dati del file si aggiungono o si aggiornano: quelli che hai già non vengono cancellati.</p></section>
    <section class="sync-card"><div class="sync-card-head">${ic('file')}<h2>Esporta</h2></div>
-    <div class="sync-btns"><button type="button" class="sync-btn" data-a="ics">${ic('calendar')}<span>Scadenze nel calendario (.ics)</span></button><button type="button" class="sync-btn" data-a="csv">${ic('file')}<span>Elenco delle piante (CSV)</span></button></div>
+    <div class="sync-btns"><button type="button" class="sync-btn" data-a="ics">${ic('calendar')}<span>Scadenze nel calendario (.ics)</span></button><button type="button" class="sync-btn" data-a="csv">${ic('file')}<span>Elenco delle piante (CSV)</span></button><button type="button" class="sync-btn" data-a="rep">${ic('print')}<span>Report per inventario o assicurazione</span></button></div>
     <p class="sync-note">Il file .ics si apre con il calendario del telefono, così gli avvisi arrivano anche ad app chiusa. Il CSV si apre con Excel, Numbers o Google Fogli.</p></section>
   </div>`;
   const close=()=>{el.remove();document.removeEventListener('keydown',kd)};
   const kd=e=>{if(e.key==='Escape'&&!document.querySelector('.cdlg-ov'))close()};document.addEventListener('keydown',kd);
   $('[data-x]',el).onclick=close;
-  $$('[data-a]',el).forEach(b=>b.onclick=()=>({exp:makeBackup,imp:restoreBackup,ics:exportICS,csv:exportCSV})[b.dataset.a]());
+  $$('[data-a]',el).forEach(b=>b.onclick=()=>({exp:makeBackup,shr:shareBackup,imp:restoreBackup,ics:exportICS,csv:exportCSV,rep:openReport})[b.dataset.a]());
   document.body.append(el);$('[data-x]',el).focus();
 }
 
