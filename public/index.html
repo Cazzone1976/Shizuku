@@ -594,6 +594,13 @@ header.top.compact h1{font-size:17px;line-height:22px;font-weight:600;letter-spa
 .menu .view-item[data-sort]{min-height:40px;padding:0 14px 0 40px;font-size:.95rem}
 .menu.glass{background:color-mix(in srgb,var(--card) 94%,transparent)}
 .tbl th{white-space:normal;padding:9px 10px}.tbl td{padding:10px;font-size:.86rem}
+.caffe{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:4px 4px 8px}
+.caffe h3{margin:0;font-size:1.25rem}.caffe p{margin:0}
+.caffe-ico{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--primary) 14%,transparent);color:var(--primary)}
+.caffe-ico svg{width:32px;height:32px}
+.caffe-amt{display:flex;gap:8px;margin:6px 0}
+.caffe-amt button{min-width:64px;min-height:44px;border-radius:999px;border:1.5px solid var(--border);background:var(--card);color:var(--fg);font:inherit;font-weight:700;cursor:pointer}
+.caffe-amt button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
 body:has(.viewer,.sync-screen) .scrim{z-index:100}
 body:has(.viewer,.sync-screen) .sheet{z-index:101}
 </style>
@@ -887,7 +894,7 @@ const P = {
  repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
 };
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]||P.note}</svg>`;
-Object.assign(P,{chart:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',sort:'<path d="M3 6h13M3 12h9M3 18h5"/><path d="M19 7v10M16 14l3 3 3-3"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'});
+Object.assign(P,{coffee:'<path d="M17 8h1a3 3 0 0 1 0 6h-1"/><path d="M3 8h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Z"/><path d="M7 2v3M11 2v3M15 2v3"/>',chart:'<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',sort:'<path d="M3 6h13M3 12h9M3 18h5"/><path d="M19 7v10M16 14l3 3 3-3"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/>',print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'});
 Object.assign(P,{
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -1851,6 +1858,20 @@ function openSync(){
   document.body.append(el);$('[data-x]',el).focus();
 }
 
+/* ================== OFFRIMI UN CAFFÈ ================== */
+/* Nome utente PayPal.Me: il link diventa https://www.paypal.me/alessandrocarvai76/5EUR */
+const PAYPAL_ME='alessandrocarvai76';
+function openCaffe(){
+  let amt=3;const body=document.createElement('div');
+  body.innerHTML=`<div class="caffe"><span class="caffe-ico">${ic('coffee')}</span><h3>Offrimi un caffè</h3><p class="muted">Se l'app ti è utile, puoi sostenerla con una piccola donazione. È facoltativo e non cambia nulla nell'uso dell'app. Grazie!</p>
+   <div class="caffe-amt" role="group" aria-label="Importo">${[2,3,5,10].map(v=>`<button type="button" data-a="${v}" aria-pressed="${v===amt}">${v} €</button>`).join('')}</div>
+   <button type="button" class="btn primary block" id="caffePay">${ic('coffee','sm')} Dona con PayPal</button>
+   <p class="tiny muted">Si apre PayPal in una nuova scheda: puoi cambiare l'importo prima di confermare.</p></div>`;
+  const s=sheet({title:'Offrimi un caffè',body});
+  $$('[data-a]',body).forEach(b=>b.onclick=()=>{amt=+b.dataset.a;$$('[data-a]',body).forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+  $('#caffePay',body).onclick=()=>{if(!PAYPAL_ME){toast('Link PayPal non ancora impostato');return}const w=window.open(`https://www.paypal.me/${encodeURIComponent(PAYPAL_ME)}/${amt}EUR`,'_blank','noopener');if(!w)location.href=`https://www.paypal.me/${encodeURIComponent(PAYPAL_ME)}/${amt}EUR`;s.close()};
+}
+
 /* ================== NOTIFICHE ================== */
 async function notify(title,body){try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r&&r.showNotification)return r.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',tag:'bonsai-oggi'});new Notification(title,{body,icon:'icon-192.png'})}catch(e){}}
 function checkNotify(){
@@ -1933,6 +1954,7 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
    </div>
    <div class="side-card"><button type="button" class="side-row" data-go="sync">${ic('save')}<span>Salvataggio e backup</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="set">${ic('gear')}<span>Impostazioni</span></button></div>
+   <div class="side-card"><button type="button" class="side-row" data-go="caffe">${ic('coffee')}<span>Offrimi un caffè<small>Sostieni l'app con una donazione</small></span></button></div>
    <p class="side-version" data-version>${esc($('#versione').textContent)}</p>`;
   const pop=$('#logoutPop'),ml=$('#sideLogout');
   const hidePop=()=>{pop.hidden=true;ml.setAttribute('aria-expanded','false')};
@@ -1940,7 +1962,7 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
   const open=()=>{updSide();sp.classList.add('open');bg.classList.add('on');sp.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');setTimeout(()=>$('#sideClose').focus({preventScroll:true}),60)};
   const close=()=>{hidePop();sp.classList.remove('open');bg.classList.remove('on');sp.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false')};
   btn.onclick=open;bg.onclick=close;$('#sideClose').onclick=close;
-  $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();b.dataset.go==='set'?go('impostazioni'):openSync()});
+  $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();b.dataset.go==='set'?go('impostazioni'):b.dataset.go==='caffe'?openCaffe():openSync()});
   ml.onclick=ev=>{ev.stopPropagation();const o=pop.hidden;pop.hidden=!o;ml.setAttribute('aria-expanded',String(o));if(o)$('#logoutOk').focus()};
   $('#logoutOk').onclick=async ev=>{ev.stopPropagation();hidePop();let ok=true;try{ok=await DB.logout()!==false}catch(_){}if(!ok)return;close();location.hash='';location.reload()};
   document.addEventListener('click',ev=>{if(!pop.hidden&&!ev.target.closest('#logoutPop'))hidePop()});
