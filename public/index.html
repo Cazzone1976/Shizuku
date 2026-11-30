@@ -1795,6 +1795,23 @@ function openColore(){
 }
 
 /* ================== SALVATAGGIO O RIPRISTINO ================== */
+const FS_OK=!!(window.showOpenFilePicker&&window.showSaveFilePicker);
+const FS_TIPI=[{description:'Backup bonsai',accept:{'application/json':['.json']}}];
+async function ripristinaDati(d){
+  if(!d||(!Array.isArray(d.plants)&&!Array.isArray(d.events))){toast('File non valido');return}
+  if(!(await askConfirm({title:'Ripristinare il file?',detail:`Verranno importati ${d.plants?.length||0} piante, ${d.events?.length||0} interventi e ${d.photos?.length||0} foto. I dati con lo stesso identificativo vengono aggiornati, gli altri restano.`,ok:'Ripristina',danger:false,icon:'upload'})))return;
+  busy('Ripristino in corso…');try{for(const c of COLS)for(const x of (d[c]||[])){const {id,...v}=x;await DB.set(c,id,v)}if(d.settings)await DB.setSettings(d.settings);S.photos={};toast('Ripristino completato')}catch(e){console.error(e);toast('Ripristino non riuscito')}finally{busy(false)}
+}
+async function fileNuovo(){
+  if(!FS_OK){toast('Non disponibile su questo dispositivo: usa il backup manuale');return}
+  try{const h=await showSaveFilePicker({suggestedName:`bonsai-${today()}.json`,types:FS_TIPI});const w=await h.createWritable();await w.write(JSON.stringify(await buildBackup()));await w.close();toast('File creato')}
+  catch(e){if(e&&e.name!=='AbortError'){console.error(e);toast('File non creato')}}
+}
+async function fileApri(){
+  if(!FS_OK){toast('Non disponibile su questo dispositivo: usa il backup manuale');return}
+  try{const [h]=await showOpenFilePicker({types:FS_TIPI});const d=JSON.parse(await (await h.getFile()).text());await ripristinaDati(d)}
+  catch(e){if(e&&e.name!=='AbortError'){console.error(e);toast('File non valido')}}
+}
 async function buildBackup(){const photos=await DB.allPhotos();return{version:1,exported:new Date().toISOString(),plants:S.plants,events:S.events,reminders:S.reminders,done:Object.entries(S.done).map(([id,v])=>({id,...v})),settings:S.settings,photos}}
 async function shareBackup(){
   busy('Preparo il backup…');let file;
@@ -1844,17 +1861,18 @@ function openSync(){
    <section class="sync-card"><div class="sync-card-head">${ic('cloud')}<h2>Sincronizzazione cloud</h2>${fb?'<span class="sync-badge">Attiva</span>':''}</div>
     <p class="sync-status">${fb?`Collegata a Firebase${S.user&&S.user.email?' con '+esc(S.user.email):''}. Piante, interventi, promemoria e foto sono uguali su tutti i tuoi dispositivi.`:'Firebase non è configurato: i dati restano su questo dispositivo.'}</p>
     ${fb?'<p class="sync-note">Le modifiche partono subito. Senza rete restano sul telefono e vengono inviate quando torna la connessione.</p>':''}</section>
+   <section class="sync-card"><div class="sync-card-head">${ic('file')}<h2>File del ricettario</h2></div><div class="sync-btns"><button type="button" class="sync-btn" data-a="fopen">${ic('download')}<span>Apri un file</span></button><button type="button" class="sync-btn" data-a="fnew">${ic('upload')}<span>Crea un file</span></button></div><p class="sync-note">${FS_OK?'Il file contiene piante, interventi e impostazioni. Si apre e si crea con il selettore del computer. Non si aggiorna da solo: per averlo aggiornato, crea di nuovo il file. Su iPhone non è disponibile.':'Su questo dispositivo non è disponibile: usa il backup manuale qui sotto.'}</p></section>
    <section class="sync-card"><div class="sync-card-head">${ic('save')}<h2>Backup manuale</h2></div>
     <div class="sync-btns"><button type="button" class="sync-btn" data-a="exp">${ic('download')}<span>Crea un backup</span></button><button type="button" class="sync-btn" data-a="shr">${ic('share')}<span>Condividi il backup</span></button><button type="button" class="sync-btn" data-a="imp">${ic('upload')}<span>Ripristina un backup</span></button></div>
     <p class="sync-note">Il backup è un file con piante, interventi, promemoria, impostazioni e foto. Ripristinandolo, i dati del file si aggiungono o si aggiornano: quelli che hai già non vengono cancellati.</p></section>
    <section class="sync-card"><div class="sync-card-head">${ic('file')}<h2>Esporta</h2></div>
-    <div class="sync-btns"><button type="button" class="sync-btn" data-a="ics">${ic('calendar')}<span>Scadenze nel calendario (.ics)</span></button><button type="button" class="sync-btn" data-a="csv">${ic('file')}<span>Elenco delle piante (CSV)</span></button><button type="button" class="sync-btn" data-a="rep">${ic('print')}<span>Report per inventario o assicurazione</span></button></div>
+    <div class="sync-btns"><button type="button" class="sync-btn" data-a="ics">${ic('calendar')}<span>Scadenze nel calendario (.ics)</span></button><button type="button" class="sync-btn" data-a="csv">${ic('file')}<span>Elenco delle piante (CSV)</span></button><button type="button" class="sync-btn" data-a="rep">${ic('print')}<span>PDF (report stampabile)</span></button></div>
     <p class="sync-note">Il file .ics si apre con il calendario del telefono, così gli avvisi arrivano anche ad app chiusa. Il CSV si apre con Excel, Numbers o Google Fogli.</p></section>
   </div>`;
   const close=()=>{el.remove();document.removeEventListener('keydown',kd)};
   const kd=e=>{if(e.key==='Escape'&&!document.querySelector('.cdlg-ov'))close()};document.addEventListener('keydown',kd);
   $('[data-x]',el).onclick=close;
-  $$('[data-a]',el).forEach(b=>b.onclick=()=>({exp:makeBackup,shr:shareBackup,imp:restoreBackup,ics:exportICS,csv:exportCSV,rep:openReport})[b.dataset.a]());
+  $$('[data-a]',el).forEach(b=>b.onclick=()=>({exp:makeBackup,shr:shareBackup,imp:restoreBackup,ics:exportICS,csv:exportCSV,rep:openReport,fnew:fileNuovo,fopen:fileApri})[b.dataset.a]());
   document.body.append(el);$('[data-x]',el).focus();
 }
 
