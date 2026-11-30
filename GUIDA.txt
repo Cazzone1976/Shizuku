@@ -1,4 +1,4 @@
-COLTIVAZIONE BONSAI - GUIDA COMPLETA
+GIARDINO BONSAI - GUIDA COMPLETA
 ====================================
 Aggiornata il 14/11/2026.
 
@@ -6,7 +6,7 @@ Indirizzo dell'app:   https://coltivazione-bonsai.web.app
 Progetto Firebase:    coltivazione-bonsai
 Repository GitHub:    Cazzone1976/coltivazione-bonsai (privato)
 Cartella sul PC:      C:\DATI LAVORO EA\Casa\GoogleDrive\GitHub\Claude\coltivazione-bonsai
-Versione su Claude:   l'artefatto "Coltivazione Bonsai" su claude.ai (privato, modalita' prova)
+Versione su Claude:   l'artefatto "Giardino Bonsai" su claude.ai (privato, modalita' prova)
 
 Contenuto della cartella:
   public/index.html          la pagina dell'app (configurazione Firebase gia' inserita)
