@@ -1,0 +1,29 @@
+COMANDI COLTIVAZIONE BONSAI
+===========================
+Sito: https://coltivazione-bonsai.web.app  (progetto Firebase: coltivazione-bonsai)
+
+I workflow di GitHub Actions risultano rossi per il limite di spesa:
+il deploy si fa a mano, come per Fornelli.
+
+ORDINE DOPO UNA MODIFICA
+------------------------
+A) Commit e Push su GitHub Desktop
+B) Codespace di coltivazione-bonsai: git pull
+C) Codespace: comando 1 (deploy del sito)
+D) Sito: chiudi la scheda, riaprila e prova (sul telefono chiudi e riapri l'app)
+
+
+1) DEPLOY DEL SITO - un solo comando
+------------------------------------
+printf '{"build":"manuale","sha":"%s","date":"%s","env":"live"}\n' "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > public/version.json && npx -y firebase-tools deploy --only hosting --project coltivazione-bonsai
+(crea public/version.json, che serve per la riga "Versione" nell'app;
+alla fine dà l'URL del sito)
+
+Se vuoi pubblicare anche le regole del database:
+npx -y firebase-tools deploy --only hosting,firestore:rules --project coltivazione-bonsai
+
+
+2) LOGIN FIREBASE (solo se il deploy chiede di accedere)
+--------------------------------------------------------
+npx -y firebase-tools login --no-localhost
+(rispondi "n" alle domande sulla raccolta dati)
