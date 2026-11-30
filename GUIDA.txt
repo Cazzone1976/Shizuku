@@ -1,227 +1,76 @@
-GIARDINO BONSAI - GUIDA COMPLETA
+SHIZUKU (ex Giardino Bonsai) - GUIDA
 ====================================
-Aggiornata il 14/11/2026.
 
-Indirizzo dell'app:   https://coltivazione-bonsai.web.app
-Progetto Firebase:    coltivazione-bonsai
-Repository GitHub:    Cazzone1976/coltivazione-bonsai (privato)
-Cartella sul PC:      C:\DATI LAVORO EA\Casa\GoogleDrive\GitHub\Claude\coltivazione-bonsai
-Versione su Claude:   l'artefatto "Giardino Bonsai" su claude.ai (privato, modalita' prova)
-
-Contenuto della cartella:
-  public/index.html          la pagina dell'app (configurazione Firebase gia' inserita)
-  public/manifest.webmanifest, sw.js, icone   nome, icona e funzionamento offline sul telefono
-  firestore.rules            le regole di sicurezza del database
-  firebase.json              la configurazione della pubblicazione
-  .firebaserc                il collegamento della cartella al progetto Firebase
-  .github/workflows/firebase-hosting-merge.yml
-                             le istruzioni con cui GitHub pubblica da solo su Firebase
-  .gitignore                 i file che NON vanno su GitHub
-  GUIDA.txt                  questa guida (non viene pubblicata sul sito)
+DATI DEL PROGETTO
+-----------------
+App:                 Shizuku
+Indirizzo:           https://shizuku-bonsai.web.app
+Progetto Firebase:   shizuku-bonsai
+Repository GitHub:   Cazzone1976/Shizuku (privato)
+Cartella sul PC:     C:\DATI LAVORO EA\Casa\Dropbox\GitHub\Claude\Shizuku
 
 
-COME SI LAVORA OGNI GIORNO (in breve)
-=====================================
-1. Chiedi la modifica a Claude nella chat del progetto.
-2. Claude aggiorna l'artefatto (lo provi subito su claude.ai) e scrive i file nuovi
-   SOLO nella cartella C:\DATI LAVORO EA\Casa\GoogleDrive\GitHub\Claude\coltivazione-bonsai.
-   Serve il PC acceso con l'app Claude desktop aperta: se non e' raggiungibile, Claude lo dice.
-   Niente file zip.
-3. Apri GitHub Desktop (repository coltivazione-bonsai):
-   - aspetta che Google Drive abbia finito di sincronizzare
-   - in basso a sinistra scrivi un titolo (es. "Versione in fondo alla pagina")
-   - clicca "Commit to main"
-   - clicca "Push origin"
-4. GitHub pubblica da solo sito E regole del database su Firebase in 1-2 minuti.
-   Controllo: su github.com > repository coltivazione-bonsai > scheda "Actions":
-   pallino verde = pubblicato, rosso = errore (apri e fai uno screenshot a Claude).
-5. Sul telefono chiudi e riapri l'app: in fondo alla pagina deve comparire la nuova
-   "Versione del gg/mm/aaaa, ore hh:mm".
-
-Non servono piu': firebase deploy, file zip, incollare le regole nella console.
+COSA FA L'APP
+-------------
+- Schede delle piante: specie, stadio, età, altezza, tronco, posizione, vaso, salute (0-10), note.
+- Azioni rapide dalla scheda: Aggiungi cura, Nuova foto, Aggiungi filo, Aggiungi misura, Promemoria.
+- Cure: concimazione, trattamenti, potatura, rinvaso, annaffiatura e altri interventi, con data e note.
+- Fili: tipo, spessore, posizione, data di applicazione e data di rimozione prevista.
+  La rimozione entra nelle scadenze come "Rimuovere il filo".
+- Crescita: misure di altezza e larghezza nel tempo, con grafico e crescita totale.
+- Foto con didascalie, raccolte nella sezione "Note foto".
+- Promemoria e scadenze, anche da esportare nel calendario (.ics).
+- Calendario delle specie, Prodotti, Guida e schede, Statistiche, report PDF, export CSV.
+- Barra in basso: Alberi, Cure, Progressi, Profilo.
+  Calendario, Prodotti e Guida si aprono dal menu laterale.
+- Funziona anche offline: le modifiche in attesa vengono inviate al ritorno della rete.
 
 
-==================================================================
-PARTE A - PREPARAZIONE DI FIREBASE (gia' fatta)
-==================================================================
-
-A1 - Progetto: "coltivazione-bonsai" su https://console.firebase.google.com
-     (piano gratuito Spark, Google Analytics disattivato).
-
-A2 - Accesso con email e password
-     Build > Authentication > "Metodo di accesso" > "Email/password" attivo.
-
-A3 - Utenti
-     Chi apre l'app puo' registrarsi da solo (email e password) oppure entrare con Google.
-     Per Google: Authentication > Metodo di accesso > Google > Abilita.
-     Puoi anche creare gli account a mano dalla console, se preferisci.
-     Authentication > "Utenti" > "Aggiungi utente" > email e password (min. 6 caratteri).
-     Con "Password dimenticata?" nella pagina di accesso ognuno puo' sceglierne una nuova.
-     Ogni account ha il SUO giardino (piante, diario, foto, promemoria separati):
-     usa sempre lo stesso account su telefono e computer.
-     Per togliere l'accesso: Utenti > tre puntini > Disattiva account.
-
-A4 - Database
-     Build > Firestore Database, posizione europea, modalita' di produzione.
-     Le regole NON vanno incollate a mano: le pubblica GitHub insieme al sito.
-     Le foto sono salvate nel database gia' ridotte: Storage NON serve.
-
-A5 - Configurazione nella pagina
-     Gia' fatto: la configurazione del progetto e' nel file public/firebase-config.js
-     (la pagina index.html la legge da li'). Per un altro progetto basta cambiare quel file.
-     La "apiKey" non e' una password: e' normale che stia nella pagina.
-     Solo se si rifa' da zero (Impostazioni progetto > Le tue app > icona web "</>"):
-       - Nickname app: il nome dell'app.
-       - Casella "Inoltre, configura Firebase Hosting per questa app": consigliato
-         LASCIARLA SPUNTATA e sotto scegliere il sito del progetto ("coltivazione-bonsai"),
-         cosi' nella console si vede a quale sito appartiene l'app.
-         Spunta o no, NON cambia nulla: firebaseConfig da copiare, indirizzo del sito,
-         login, database e pubblicazione restano identici. La spunta aggiunge solo
-         qualche passaggio alla procedura guidata, da saltare.
-       - "Registra app", copia firebaseConfig e salta i passaggi successivi
-         (installazione SDK e Firebase CLI): non servono.
-
-A6 - Strumenti sul PC (servono solo per la Parte B e come riserva)
-     Node.js LTS da https://nodejs.org, poi dal terminale nella cartella:
-       npm install -g firebase-tools
-       firebase login
-     La cartella e' gia' collegata al progetto (file .firebaserc, alias default).
+ACCOUNT E DATI
+--------------
+- Ogni account vede solo i propri dati. Gli account si creano in Firebase:
+  console Firebase > progetto shizuku-bonsai > Authentication > Users > Add user.
+- Accesso con email e password, oppure con Google.
+- Backup: menu laterale > Salvataggio e backup. Serve anche per spostare i dati su un altro progetto.
 
 
-==================================================================
-PARTE B - GITHUB (fatta una volta sola)
-==================================================================
+PUBBLICARE LE MODIFICHE (manuale)
+---------------------------------
+GitHub Actions non parte più (limite di spesa del account GitHub gratuito), quindi il deploy si fa dal PC.
 
-B1 - Repository (gia' fatto)
-----------------------------
-Repository privato Cazzone1976/coltivazione-bonsai su https://github.com,
-gia' clonato con GitHub Desktop nella cartella del progetto.
+1. In GitHub Desktop: commit e Push sul repository Shizuku.
+2. Terminale nella cartella Shizuku:
+   node -e "require('fs').writeFileSync('public/version.json',JSON.stringify({build:'manuale',sha:require('child_process').execSync('git rev-parse --short HEAD').toString().trim(),date:new Date().toISOString(),env:'live'}))"
+3. Pubblicazione:
+   npx -y firebase-tools deploy --only hosting,firestore:rules --project shizuku-bonsai
+4. Apri https://shizuku-bonsai.web.app, chiudi la scheda, riaprila e prova.
+   Sul telefono: chiudi e riapri l'app installata.
 
-B2 - Collega GitHub a Firebase
-------------------------------
-Dal terminale nella cartella del progetto
-(barra dell'indirizzo di Esplora file > scrivi cmd > Invio):
-     firebase init hosting:github
-Risposte:
-  - Install agent skills for Firebase?                      n
-  - GitHub repository                                       Cazzone1976/coltivazione-bonsai
-  - Run a build script before every deploy?                 No
-  - Automatic deployment when a PR is merged?               Yes
-  - Branch                                                  main
-  - Overwrite file ...?                                     Yes
-Il comando:
-  - crea su Google Cloud un account di servizio "github-action-...@coltivazione-bonsai"
-  - salva la sua chiave su GitHub come segreto FIREBASE_SERVICE_ACCOUNT_COLTIVAZIONE_BONSAI
-  - riscrive i file in .github/workflows
-Se compare "HTTP Error 404 ... Service account ... does not exist": Google non ha
-ancora attivato l'account appena creato. Aspetta 1-2 minuti e rilancia il comando.
-Fai il comando PRIMA del primo Push: senza il segreto la pubblicazione fallisce.
-DOPO il comando scrivi a Claude "fatto": rimette il suo firebase-hosting-merge.yml
-(quello creato dal comando pubblica solo il sito, non le regole).
-
-B3 - Permessi per pubblicare anche le regole del database
----------------------------------------------------------
-https://console.cloud.google.com > progetto coltivazione-bonsai >
-IAM e amministrazione > IAM.
-Sulla riga github-action-...@coltivazione-bonsai.iam.gserviceaccount.com devono esserci
-(se mancano: matita > Aggiungi un altro ruolo > Salva):
-  - Firebase Hosting Admin
-  - Firebase Rules Admin
-  - Service Usage Consumer
-  (gli altri ruoli messi dal comando possono restare)
-
-B4 - Il file di pubblicazione
------------------------------
-.github/workflows/firebase-hosting-merge.yml (scritto da Claude): a ogni Push sul
-ramo main GitHub installa firebase-tools, salva la chiave del segreto in un file
-temporaneo e lancia
-     firebase deploy --only hosting,firestore:rules --project coltivazione-bonsai --non-interactive
-poi cancella la chiave.
-Il file firebase-hosting-pull-request.yml (anteprime) non serve: e' nel .gitignore.
-
-B5 - Primo Push
----------------
-In GitHub Desktop: titolo "Pubblicazione automatica" > Commit to main > Push origin.
-Poi controlla la scheda Actions su GitHub (pallino verde).
-
-B6 - Cartella di lavoro e accesso di Claude
--------------------------------------------
-L'unica cartella da usare e' C:\DATI LAVORO EA\Casa\GoogleDrive\GitHub\Claude\coltivazione-bonsai
-(la vecchia Desktop\Claude\coltivazione-bonsai non si usa piu').
-Sta dentro Google Drive: usala con GitHub Desktop da un solo PC e prima del Commit
-aspetta che Drive abbia finito di sincronizzare.
-Nella chat del progetto, con l'app Claude desktop aperta sul PC, Claude chiede
-l'accesso alla cartella: approva la richiesta.
+Accesso a Firebase, da fare una volta sola:
+   npx -y firebase-tools login --no-localhost
+   (apri il link, accedi con l'account del progetto e incolla il codice)
 
 
-==================================================================
-PARTE C - L'APP
-==================================================================
-
-Sul telefono
-------------
-Apri https://coltivazione-bonsai.web.app, accedi, poi:
-- iPhone (Safari): Condividi > "Aggiungi alla schermata Home" (serve anche per le notifiche).
-- Android (Chrome): tre puntini > "Aggiungi a schermata Home".
-
-Funzioni principali
--------------------
-- Oggi: scadenze in ritardo, di oggi, lavori del mese e dei prossimi giorni.
-  "Fatto" apre l'intervento gia' compilato, "Salta" la toglie.
-- Piante: scheda di ogni pianta (specie, stadio, stile, vaso, ultimo rinvaso),
-  diario degli interventi, foto, scadenze, calendario della specie.
-- Scadenze automatiche da: tabella concimazione (Mix 1/2/3 secondo lo stadio),
-  calendario agrofarmaci del giardino, schede delle 45 specie, controllo del filo.
-- Calendario: vista del mese, promemoria personali, esportazione .ics per avere
-  gli avvisi nel calendario del telefono.
-- Prodotti: agrofarmaci (con note dell'etichetta e avvisi sui prodotti revocati),
-  concimi, calendari.
-- Guida: tecniche e schede delle specie.
-- Impostazioni (ingranaggio): ora dell'avviso, controllo filo, calendari attivi,
-  notifiche, backup, Esci. In fondo alla pagina c'e' la versione con data e ora.
-
-Backup
-------
-Impostazioni > "Esporta backup (JSON)" salva tutto, foto comprese.
-"Importa backup" lo ricarica. (Nell'artefatto su Claude i download non funzionano.)
-
-Dove sono i dati
-----------------
-Firebase > Firestore Database > Dati > users > (codice account):
-  plants      le piante
-  events      il diario degli interventi
-  photos      le foto
-  reminders   i promemoria
-  done        scadenze fatte o saltate
-  settings    le impostazioni
+PRIMA CONFIGURAZIONE DEL PROGETTO (già fatta, da ricordare)
+-----------------------------------------------------------
+- Firestore Database creato (modalità Production; le regole arrivano dal file firestore.rules).
+- Authentication: metodi Email/password e Google attivi.
+- Hosting attivo su shizuku-bonsai.web.app.
 
 
-LIMITI DEL PIANO GRATUITO
--------------------------
-Database: 1 GB, 50.000 letture e 20.000 scritture al giorno.
-Hosting: 10 GB di spazio e 360 MB di traffico al giorno.
-GitHub Actions: ampiamente sufficiente per qualche pubblicazione al giorno.
-Se un limite venisse superato il servizio si ferma fino al giorno dopo, senza addebiti.
+RISOLUZIONE PROBLEMI
+--------------------
+- Il deploy chiede di accedere: esegui il login del punto "Accesso a Firebase".
+- Il login non funziona: controlla che l'account sia stato creato in Authentication.
+- Il sito mostra la versione vecchia: chiudi del tutto il browser o l'app e riapri; poi rifai il deploy.
+- Il telefono mostra ancora il vecchio nome: rimuovi l'icona dalla schermata Home e installa di nuovo dal nuovo indirizzo.
 
 
-PROBLEMI FREQUENTI
-------------------
-Actions rosso dopo il Push          -> apri l'esecuzione, fai uno screenshot dell'errore a Claude.
-                                       Se parla di permessi: controlla i ruoli al punto B3.
-                                       "firebaserules ... 403 The caller does not have permission"
-                                       = manca il ruolo Firebase Rules Admin (punto B3); dopo averlo
-                                       aggiunto: Actions > esecuzione > Re-run jobs > Re-run failed jobs.
-Il telefono mostra la versione vecchia -> chiudi e riapri l'app (anche due volte); la versione
-                                       e' scritta in fondo alla pagina.
-GitHub Desktop non mostra modifiche -> Claude non ha potuto scrivere (PC spento o app Claude chiusa).
-Online c'e' una versione "a meta'"  -> la cartella e' dentro Google Drive: Drive a volte rimette la
-                                       copia precedente di un file. Prima del Commit aspetta che Drive
-                                       abbia finito di sincronizzare e, in GitHub Desktop, controlla che
-                                       in public/index.html ci sia la riga "Versione del..." indicata da
-                                       Claude.
-File "index (1).html" o "sw (1).js" -> sono file scaricati con un nome doppio: non metterli nella
-                                       cartella public (il sito cerca solo index.html e sw.js).
-"Non riesco a leggere i dati"       -> regole non pubblicate: controlla che Actions sia verde.
-"Email o password non corretti"     -> controlla l'utente in Authentication > Utenti.
-Riserva manuale (se GitHub non funziona), dal terminale nella cartella:
-     firebase deploy --only hosting,firestore:rules
+FILE DEL PROGETTO
+-----------------
+- public/index.html: l'intera app (dati, schermate, logica).
+- public/sw.js: funzionamento offline. Il numero della cache va aumentato a ogni modifica.
+- public/firebase-config.js: configurazione del progetto Firebase.
+- firestore.rules: regole di sicurezza del database.
+- .firebaserc: progetto Firebase predefinito (shizuku-bonsai).
+- COMANDI_BONSAI.txt: comandi rapidi.
