@@ -13,6 +13,23 @@ C) Codespace: comando 1 (deploy del sito)
 D) Sito: chiudi la scheda, riaprila e prova (sul telefono chiudi e riapri l'app)
 
 
+0) DEPLOY SENZA GITHUB NI CODESPACE (dal PC, terminale Windows)
+---------------------------------------------------------------
+Serve solo Node.js installato. La modifica è già su GitHub: qui si pubblica il sito.
+
+Apri il terminale nella cartella del progetto:
+cd "C:\DATI LAVORO EA\Casa\Dropbox\GitHub\Claude\coltivazione-bonsai"
+
+Crea il file della versione:
+node -e "require('fs').writeFileSync('public/version.json',JSON.stringify({build:'manuale',sha:require('child_process').execSync('git rev-parse --short HEAD').toString().trim(),date:new Date().toISOString(),env:'live'}))"
+
+Pubblica il sito:
+npx -y firebase-tools deploy --only hosting --project coltivazione-bonsai
+
+La prima volta chiede di accedere: esegui prima
+npx -y firebase-tools login --no-localhost
+e apri il link che compare con l'account Google del progetto.
+
 1) DEPLOY DEL SITO - un solo comando
 ------------------------------------
 printf '{"build":"manuale","sha":"%s","date":"%s","env":"live"}\n' "$(git rev-parse --short HEAD)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > public/version.json && npx -y firebase-tools deploy --only hosting --project coltivazione-bonsai
