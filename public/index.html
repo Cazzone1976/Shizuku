@@ -1097,6 +1097,7 @@ function buildTasks(from,to){
   const y0=parse(from).getFullYear(), y1=parse(to).getFullYear();
   const inR=d=>d>=from&&d<=to;
   const inWin=(d,u)=>u>=from&&d<=to;
+  for(const p of plants){for(const w of (p.fili||[])){if(w.dataRim&&inR(w.dataRim))T.push({id:'filoVia|'+p.id+'|'+w.id,date:w.dataRim,kind:'lavoro',title:'Rimuovere il filo',detail:(FILI_TIPI.find(t=>t.v===w.tipo)?.l||'Filo')+(w.posizione?' · '+w.posizione:'')+'. Applicato il '+fmtDate(w.dataApp,{year:true})+'.',plantIds:[p.id],source:'Scheda '+(p.nome||''),evType:'filoVia'})}}
   for(let y=y0;y<=y1;y++){
     for(const p of plants){
       const s=spec(p.speciesId); const name=p.nome;
@@ -1311,7 +1312,7 @@ function viewPhoto(list,i){
 }
 
 /* ================== NAVIGAZIONE ================== */
-const TABS=[{id:'oggi',l:'Oggi',i:'today'},{id:'piante',l:'Piante',i:'tree'},{id:'calendario',l:'Calendario',i:'calendar'},{id:'prodotti',l:'Prodotti',i:'flask'},{id:'guida',l:'Guida',i:'book'}];
+const TABS=[{id:'piante',l:'Alberi',i:'tree'},{id:'oggi',l:'Cure',i:'today'},{id:'statistiche',l:'Progressi',i:'chart'},{id:'impostazioni',l:'Profilo',i:'gear'}];
 let route={name:'oggi',arg:null}; const stack=[];
 function go(name,arg=null,push=true){if(push&&(TABS.some(t=>t.id===name)))stack.length=0;else if(push)stack.push(route);route={name,arg};render();window.scrollTo(0,0);history.replaceState(null,'','#'+name+(arg?'/'+arg:''))}
 function back(){const r=stack.pop()||{name:'oggi'};route=r;render()}
@@ -1413,6 +1414,85 @@ async function deletePlant(p){
   return true;
 }
 
+
+const FILI_TIPI=[{v:'raffia',l:'Raffia'},{v:'alluminio',l:'Alluminio'},{v:'rame',l:'Rame'}];
+const FILI_SPESSORI=[{v:'',l:'Non indicato'},...[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5].map(n=>({v:String(n),l:n.toFixed(1)+' mm'}))];
+const pulisci=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>v!==undefined&&v!==null&&v!==''));
+async function salvaCampiPianta(p,campi){await DB.set('plants',p.id,{...strip(p),...campi})}
+
+function growthCard(p){
+  const m=p.misure||[]; const h='<div class="sec-title">Crescita</div>';
+  if(!m.length) return h+'<div class="card empty"><p>Nessuna misura. Usa “Aggiungi misura” per registrare altezza e larghezza nel tempo.</p></div>';
+  const alt=m.filter(x=>x.altezza!=null); const first=alt[0], last=alt[alt.length-1];
+  const crescita=alt.length>1?last.altezza-first.altezza:null;
+  let grafico='';
+  if(alt.length>1){
+    const max=Math.max(...alt.map(x=>x.altezza)), min=Math.min(...alt.map(x=>x.altezza)); const r=(max-min)||1;
+    const xs=i=>10+i*(280/(alt.length-1)); const ys=v=>100-((v-min)/r)*80;
+    const d=alt.map((x,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+ys(x.altezza).toFixed(1)).join(' ');
+    grafico='<svg viewBox="0 0 300 120" style="width:100%;height:120px;margin-top:10px"><path d="'+d+'" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round"/>'+alt.map((x,i)=>'<circle cx="'+xs(i).toFixed(1)+'" cy="'+ys(x.altezza).toFixed(1)+'" r="3.5" fill="var(--primary)"/>').join('')+'</svg>';
+  }
+  const ultime=[...m].reverse().slice(0,5).map(x=>'<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--border)"><span class="grow">'+fmtDate(x.date,{year:true})+'</span><b>'+(x.altezza!=null?esc(x.altezza)+' cm':'—')+'</b><span class="muted" style="margin-left:12px">'+(x.larghezza!=null?'largh. '+esc(x.larghezza)+' cm':'')+'</span></div>').join('');
+  return h+'<div class="card"><dl class="kv"><dt>Altezza attuale</dt><dd>'+(last?esc(last.altezza)+' cm':'—')+'</dd><dt>Crescita totale</dt><dd>'+(crescita!=null?(crescita>=0?'+':'')+crescita.toFixed(1)+' cm':'—')+'</dd><dt>Misure</dt><dd>'+m.length+'</dd></dl>'+grafico+'<div style="margin-top:10px">'+ultime+'</div></div>';
+}
+
+function wiresCard(p){
+  const w=p.fili||[]; const h='<div class="sec-title">Fili</div>';
+  if(!w.length) return h+'<div class="card empty"><p>Nessun filo registrato. Usa “Aggiungi filo” per annotare tipo, spessore e data di rimozione.</p></div>';
+  const righe=[...w].sort((a,b)=>(a.dataRim||'').localeCompare(b.dataRim||'')).map(x=>{
+    const scaduto=x.dataRim&&x.dataRim<today();
+    return '<button type="button" data-wire="'+x.id+'" class="row" style="width:100%;border:0;background:none;padding:12px 0;border-bottom:1px solid var(--border);text-align:left;cursor:pointer;color:inherit;font:inherit"><span class="grow"><b>'+esc(FILI_TIPI.find(t=>t.v===x.tipo)?.l||'Filo')+(x.spessore?' · '+esc(x.spessore)+' mm':'')+'</b>'+(x.posizione?'<br><span class="small muted">'+esc(x.posizione)+'</span>':'')+'<br><span class="small muted">Applicato '+fmtDate(x.dataApp,{year:true})+' · da rimuovere entro '+fmtDate(x.dataRim,{year:true})+'</span></span>'+(scaduto?'<span class="tag">da rimuovere</span>':'')+'</button>';
+  }).join('');
+  return h+'<div class="card" style="padding:4px 14px">'+righe+'</div>';
+}
+
+function openMeasureForm(p){
+  const body=document.createElement('div');
+  body.innerHTML='<label class="field"><span class="lab">Data della misura</span><input class="input" id="mData" type="date" value="'+today()+'"></label>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span class="lab">Altezza (cm)</span><input class="input" id="mAlt" type="number" inputmode="decimal" min="0" step="0.1"></label><label class="field"><span class="lab">Larghezza (cm)</span><input class="input" id="mLarg" type="number" inputmode="decimal" min="0" step="0.1"></label></div>';
+  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';
+  foot.innerHTML='<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>'+ic('check','sm')+' Salva</button>';
+  const s=sheet({title:'Nuova misura',body,foot});
+  $('[data-c]',foot).onclick=s.close;
+  $('[data-s]',foot).onclick=async()=>{
+    const num=q=>{const v=$(q,body).value.trim();return v===''||isNaN(+v)?undefined:+v};
+    const data=$('#mData',body).value; const alt=num('#mAlt'); const larg=num('#mLarg');
+    if(!data){toast('Scegli la data');return}
+    if(alt===undefined&&larg===undefined){toast('Inserisci almeno una misura');return}
+    const misure=[...(p.misure||[]),pulisci({id:uid(),date:data,altezza:alt,larghezza:larg})].sort((a,b)=>a.date.localeCompare(b.date));
+    const ultimaAlt=[...misure].reverse().find(x=>x.altezza!=null);
+    try{
+      const campi={misure,...(ultimaAlt?{altezza:ultimaAlt.altezza}:{})};
+      await salvaCampiPianta(p,campi); Object.assign(p,campi); s.close(); render(); toast('Misura salvata');
+    }catch(e){console.error(e);toast('Misura non salvata')}
+  };
+}
+
+function openWireForm(p,wire){
+  const ed=!!wire;
+  const f=wire?{...wire}:{id:uid(),tipo:'alluminio',spessore:'',posizione:'',dataApp:today(),dataRim:addDays(today(),90)};
+  const opts=(lista,val)=>lista.map(o=>'<option value="'+esc(o.v)+'"'+(String(val??'')===String(o.v)?' selected':'')+'>'+esc(o.l)+'</option>').join('');
+  const body=document.createElement('div');
+  body.innerHTML='<label class="field"><span class="lab">Tipo di filo</span><select class="input" id="wTipo">'+opts(FILI_TIPI,f.tipo)+'</select></label>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span class="lab">Spessore</span><select class="input" id="wSpess">'+opts(FILI_SPESSORI,f.spessore)+'</select></label><label class="field"><span class="lab">Posizione</span><input class="input" id="wPos" value="'+esc(f.posizione||'')+'" placeholder="es. tronco, rami primari"></label></div>'+
+    '<label class="field"><span class="lab">Data di applicazione</span><input class="input" id="wApp" type="date" value="'+esc(f.dataApp)+'"></label>'+
+    '<label class="field"><span class="lab">Rimozione prevista</span><input class="input" id="wRim" type="date" value="'+esc(f.dataRim||'')+'"></label>';
+  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';
+  foot.innerHTML=(ed?'<button class="btn danger" data-d aria-label="Elimina filo">'+ic('trash','sm')+'</button>':'')+'<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>'+ic('check','sm')+' Salva</button>';
+  const s=sheet({title:ed?'Modifica filo':'Nuovo filo',body,foot});
+  const salva=async(nuovi,msg)=>{try{p.fili=nuovi;await salvaCampiPianta(p,{fili:nuovi});s.close();render();toast(msg)}catch(e){console.error(e);toast('Filo non salvato')}};
+  $('[data-c]',foot).onclick=s.close;
+  if(ed)$('[data-d]',foot).onclick=()=>salva((p.fili||[]).filter(x=>x.id!==f.id),'Filo eliminato');
+  $('[data-s]',foot).onclick=()=>{
+    const app=$('#wApp',body).value, rim=$('#wRim',body).value, sp=$('#wSpess',body).value;
+    if(!app||!rim){toast('Inserisci le due date');return}
+    if(rim<app){toast('La rimozione deve essere dopo l’applicazione');return}
+    const w=pulisci({id:f.id,tipo:$('#wTipo',body).value,spessore:sp?+sp:undefined,posizione:$('#wPos',body).value.trim(),dataApp:app,dataRim:rim});
+    const lista=p.fili||[];
+    salva(ed?lista.map(x=>x.id===f.id?w:x):[...lista,w],'Filo salvato');
+  };
+}
+
 /* ================== VISTA: DETTAGLIO PIANTA ================== */
 let plantTab='diario';
 async function vPlant(V,id){
@@ -1424,8 +1504,13 @@ async function vPlant(V,id){
   const td=today(); const upcoming=groupTasks(buildTasks(addDays(td,-20),addDays(td,120)).filter(t=>t.plantIds.includes(id)&&!isDone(t)&&!isSkip(t)&&(t.until?t.until>=td:t.date>=addDays(td,-20))));
   const lr=lastRepot(p);
   V.innerHTML=`<div class="hero ${p.cover?'':'noimg'}" ${p.cover?`style="background-image:url('${p.cover}')"`:''}>${p.cover?'':`${LEAF}${LEAF.replace('class="deco"','class="deco d2"')}<span class="hero-ini" aria-hidden="true">${esc((p.nome||'?').trim().charAt(0).toUpperCase())}</span>`}<div class="ov">${p.cover?`<h2>${esc(p.nome)}</h2>`:''}<div>${esc(s?.nome||p.speciesAltra||'')}${s?.sottotitolo?' ('+esc(s.sottotitolo)+')':''}</div></div></div>
-  <div class="row wrap" style="margin:12px 0 4px;gap:8px">
-    <button class="btn sm" id="addPh">${ic('camera','sm')} Foto</button>
+  <div class="qa-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px">
+    <button class="btn block" id="qaCura">${ic('sprout','sm')} Aggiungi cura</button>
+    <button class="btn block" id="addPh">${ic('camera','sm')} Nuova foto</button>
+    <button class="btn block" id="qaFilo">${ic('wire','sm')} Aggiungi filo</button>
+    <button class="btn block" id="qaMisura">${ic('plus','sm')} Aggiungi misura</button>
+  </div>
+  <div class="row wrap" style="margin:0 0 4px;gap:8px">
     <button class="btn sm" id="addRem">${ic('bell','sm')} Promemoria</button>
   </div>
   <div class="seg" role="tablist">${[['diario','Diario'],['foto','Foto'],['scadenze','Scadenze'],['info','Scheda']].map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${plantTab===k}">${l}</button>`).join('')}</div>
@@ -1433,6 +1518,9 @@ async function vPlant(V,id){
   $$('[data-t]',V).forEach(b=>b.onclick=()=>{plantTab=b.dataset.t;vPlant(V,id)});
   $('#addPh').onclick=()=>choosePhoto(ph=>photoMeta(async m=>{await savePhoto(id,ph,m.caption,today(),null,m.kind);toast('Foto salvata');plantTab='foto';render()}));
   $('#addRem').onclick=()=>openReminderForm({plantId:id});
+  $('#qaCura').onclick=()=>openEventForm({plantId:id,tipo:'concime'});
+  $('#qaFilo').onclick=()=>openWireForm(p);
+  $('#qaMisura').onclick=()=>openMeasureForm(p);
   const T=$('#ptab');
   if(plantTab==='diario'){
     T.innerHTML=evs.length?`<div class="timeline" style="margin-top:14px">${evs.map(e=>{const et=evType(e.type);const pr=e.productId?prod(e.productId):null;return `<div class="tl k-${et.v==='concime'?'concime':et.v==='trattamento'?'trattamento':'lavoro'}"><div class="card" data-ev="${e.id}" style="cursor:pointer"><div class="row"><span style="color:var(--kc)">${ic(et.icon)}</span><b class="grow">${esc(et.l)}</b><span class="tag">${fmtDate(e.date,{short:true,year:e.date.slice(0,4)!==td.slice(0,4)})}</span></div>
@@ -1448,6 +1536,9 @@ async function vPlant(V,id){
     T.innerHTML=ph.length?`<p class="small muted">${ph.length} foto, dalla più recente. Tocca per ingrandire, scorri per confrontare.</p><div class="photos">${ph.map((x,i)=>`<button data-i="${i}" style="background-image:url('${x.thumb}')" aria-label="Foto del ${fmtDate(x.date)}"><span>${fmtDate(x.date,{short:true,year:true})}${x.kind==='vaso'?' · vaso':''}</span></button>`).join('')}</div>`
       :`<div class="card empty" style="margin-top:12px">${ic('camera')}<p>Nessuna foto. Fotografa la pianta ogni tanto: potrai rivedere come cambia negli anni.</p></div>`;
     $$('[data-i]',T).forEach(b=>b.onclick=()=>viewPhoto(ph,+b.dataset.i));
+    const note=ph.map((x,i)=>({x,i})).filter(o=>o.x.caption);
+    if(note.length)T.insertAdjacentHTML('beforeend','<div class="sec-title" style="margin-top:14px">Note foto</div><div class="card" style="padding:4px 14px">'+note.map(o=>'<button type="button" class="row" data-ni="'+o.i+'" style="width:100%;border:0;background:none;padding:12px 0;border-bottom:1px solid var(--border);text-align:left;cursor:pointer;color:inherit;font:inherit"><span class="grow"><b>'+esc(o.x.caption)+'</b><br><span class="small muted">'+fmtDate(o.x.date,{year:true})+'</span></span></button>').join('')+'</div>');
+    $$('[data-ni]',T).forEach(b=>b.onclick=()=>viewPhoto(ph,+b.dataset.ni));
   } else if(plantTab==='scadenze'){
     T.innerHTML=upcoming.length?`<p class="small muted" style="margin-top:12px">Prossimi 4 mesi per questa pianta (i trattamenti del giardino sono inclusi).</p>${upcoming.map(t=>taskCard(t)).join('')}`:`<div class="card empty">${ic('check')}<p>Nessuna scadenza nei prossimi mesi.</p></div>`;
     bindTaskActions(T,upcoming);
@@ -1461,13 +1552,15 @@ async function vPlant(V,id){
       <dt>Stile</dt><dd>${esc(p.stile||'—')}</dd>
       <dt>Età</dt><dd>${p.eta?esc(p.eta)+' anni (stimata)':'—'}</dd>
       <dt>Dimensioni</dt><dd>${esc([p.altezza?'altezza '+p.altezza+' cm':'',p.tronco?'tronco ⌀ '+p.tronco+' cm':''].filter(Boolean).join(' · ')||'—')}</dd>
+      <dt>Salute</dt><dd>${p.salute!=null&&p.salute!==''?esc(p.salute)+' / 10':'—'}</dd>
       <dt>Posizione</dt><dd>${esc(p.posizione||'—')}</dd>
       <dt>Vaso</dt><dd>${esc(p.vaso||'—')}</dd>
       <dt>Ultimo rinvaso</dt><dd>${lr?fmtDate(lr,{year:true}):'—'}</dd>
       ${p.note?`<dt>Note</dt><dd style="white-space:pre-wrap">${esc(p.note)}</dd>`:''}
     </dl></div>
-    ${s?`<div class="sec-title">Calendario di ${esc(s.nome)}</div>${monthGrid(s)}<button class="btn block" style="margin-top:10px" id="openSp">${ic('book','sm')} Scheda completa della specie</button>`:''}`;
+    ${growthCard(p)}${wiresCard(p)}${s?`<div class="sec-title">Calendario di ${esc(s.nome)}</div>${monthGrid(s)}<button class="btn block" style="margin-top:10px" id="openSp">${ic('book','sm')} Scheda completa della specie</button>`:''}`;
     $('#openSp')&&($('#openSp').onclick=()=>go('specie',s.id));
+    $$('[data-wire]',T).forEach(b=>b.onclick=()=>openWireForm(p,(p.fili||[]).find(x=>x.id===b.dataset.wire)));
   }
   fab('Intervento','plus',()=>openEventForm({plantId:id}));
 }
@@ -1490,6 +1583,7 @@ function openPlantForm(p){
   const more=document.createElement('div');more.innerHTML=`<label class="field"><span class="lab">Posizione in giardino</span><input class="input" id="fPos" value="${esc(f.posizione||'')}" placeholder="es. bancale sud, mezz'ombra"></label>
    <label class="field"><span class="lab">Vaso</span><input class="input" id="fVaso" value="${esc(f.vaso||'')}" placeholder="es. Tokoname ovale 30 cm, non smaltato"></label>
    <div class="row3"><label class="field"><span class="lab">Età (anni)</span><input class="input" id="fEta" type="number" inputmode="numeric" min="0" max="999" value="${esc(f.eta??'')}" placeholder="stimata"></label><label class="field"><span class="lab">Altezza (cm)</span><input class="input" id="fAltez" type="number" inputmode="decimal" min="0" value="${esc(f.altezza??'')}"></label><label class="field"><span class="lab">Tronco ⌀ (cm)</span><input class="input" id="fTronco" type="number" inputmode="decimal" min="0" value="${esc(f.tronco??'')}"></label></div>
+   <label class="field"><span class="lab">Salute (0–10)</span><input class="input" id="fSalute" type="number" inputmode="numeric" min="0" max="10" value="${esc(f.salute??'')}" placeholder="non valutata"><span class="help">0 = pianta in sofferenza, 10 = in piena salute.</span></label>
    <label class="toggle"><input type="checkbox" id="fSeg" ${f.seguiScheda!==false?'checked':''}><span><b>Segui la scheda della specie</b><br><span class="small muted">Promemoria per potatura, germogli, filo, defogliazione, rinvaso e trattamenti consigliati.</span></span></label>
    <label class="field" style="margin-top:10px"><span class="lab">Note</span><textarea class="input" id="fNote" placeholder="Problemi riscontrati, soluzioni adottate, obiettivi…">${esc(f.note||'')}</textarea></label>
    ${!isNew?`<div class="row wrap" style="gap:8px;margin-top:6px"><button class="btn sm" id="fArch">${f.archiviata?'Ripristina':'Archivia'}</button><button class="btn sm danger" id="fDel">${ic('trash','sm')} Elimina</button></div>`:''}
@@ -1501,7 +1595,7 @@ function openPlantForm(p){
   $('[data-s]',foot).onclick=async()=>{
     f.nome=$('#fNome',body).value.trim(); if(!f.nome){$('#fNome',body).focus();toast('Dai un nome alla pianta');return}
     f.posizione=$('#fPos',body).value.trim();f.vaso=$('#fVaso',body).value.trim();f.note=$('#fNote',body).value.trim();f.seguiScheda=$('#fSeg',body).checked;
-    const num=q=>{const v=$(q,body).value.trim();return v===''||isNaN(+v)?undefined:+v};f.eta=num('#fEta');f.altezza=num('#fAltez');f.tronco=num('#fTronco');
+    const num=q=>{const v=$(q,body).value.trim();return v===''||isNaN(+v)?undefined:+v};f.eta=num('#fEta');f.altezza=num('#fAltez');f.tronco=num('#fTronco');f.salute=num('#fSalute');if(f.salute!==undefined)f.salute=Math.min(10,Math.max(0,Math.round(f.salute)));
     if(f.speciesId!=='altra'){delete f.speciesAltra;delete f.tipoAltra}
     const id=f.id; await DB.set('plants',id,strip(Object.fromEntries(Object.entries(f).filter(([k,v])=>v!==undefined))));s.close();toast('Pianta salvata');if(isNew)go('plant',id);
   };
@@ -1510,9 +1604,9 @@ function openPlantForm(p){
 }
 
 /* ================== FORM: INTERVENTO ================== */
-function openEventForm({plantId,fromTask,event}){
+function openEventForm({plantId,fromTask,event,tipo}){
   const ed=!!event; const t=fromTask;
-  const f=event?{...event}:{id:uid(),date:today(),type:t?.evType||'concime',plantIds:t?[...new Set(t.plantIds)]:(plantId?[plantId]:[]),productId:t?.products?.[0]||'',chips:[],note:'',created:new Date().toISOString()};
+  const f=event?{...event}:{id:uid(),date:today(),type:t?.evType||tipo||'concime',plantIds:t?[...new Set(t.plantIds)]:(plantId?[plantId]:[]),productId:t?.products?.[0]||'',chips:[],note:'',created:new Date().toISOString()};
   if(t&&!t.plantIds.length&&plantId)f.plantIds=[plantId];
   if(t&&t.products?.[0]&&!f.dose){const pr=prod(t.products[0]);if(pr?.doseN){f.dose=pr.doseN[0];f.unit=pr.unita}else if(pr?.dose){const m=String(pr.dose).match(/([\d,]+)\s*(ml\/L|g\/L)/);if(m){f.dose=parseFloat(m[1].replace(',','.'));f.unit=m[2]}}}
   if(t&&t.nota)f.chips=[t.nota==='a metà dose'?'A metà dose':t.nota].filter(c=>evType(f.type).chips.includes(c));
@@ -1635,10 +1729,11 @@ function vStats(V){
   const bars=rows=>{if(!rows.length)return `<p class="muted small">Ancora nessun dato.</p>`;const max=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,n])=>`<div class="bar-row"><span class="bar-l">${esc(l)}</span><span class="bar-t"><i style="width:${Math.max(4,n/max*100)}%"></i></span><b>${n}</b></div>`).join('')}</div>`};
   const next30=groupTasks(buildTasks(td,addDays(td,30)).filter(t=>!isDone(t)&&!isSkip(t))).length;
   const ages=att.map(p=>+p.eta).filter(n=>n>0);
+  const sal=att.map(p=>p.salute).filter(n=>n!=null&&n!=='').map(Number);
   const mesi=[];for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mesi.push([d.getFullYear()+'-'+pad(d.getMonth()+1),MESI[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2)])}
   const perMese=mesi.map(([k,l])=>[l,S.events.filter(e=>(e.date||'').slice(0,7)===k).length]);
   const tile=(n,l)=>`<div class="stat-tile"><b>${n}</b><span>${l}</span></div>`;
-  V.innerHTML=`<div class="stat-tiles">${tile(att.length,'Piante attive')}${tile(arch,'Archiviate')}${tile(S.events.length,'Interventi registrati')}${tile(next30,'Scadenze in 30 giorni')}${ages.length?tile(Math.round(ages.reduce((a,b)=>a+b,0)/ages.length),'Età media (anni)'):''}</div>
+  V.innerHTML=`<div class="stat-tiles">${tile(att.length,'Piante attive')}${tile(arch,'Archiviate')}${tile(S.events.length,'Interventi registrati')}${tile(next30,'Scadenze in 30 giorni')}${ages.length?tile(Math.round(ages.reduce((a,b)=>a+b,0)/ages.length),'Età media (anni)'):''}${sal.length?tile((sal.reduce((a,b)=>a+b,0)/sal.length).toFixed(1),'Salute media (su 10)'):''}</div>
   <div class="sec-title">Per specie</div><div class="card">${bars(count(att,p=>spec(p.speciesId)?.nome||p.speciesAltra||'Non indicata'))}</div>
   <div class="sec-title">Per stadio</div><div class="card">${bars(count(att,p=>STADI.find(x=>x.v===p.stadio)?.l||'Non indicato'))}</div>
   <div class="sec-title">Interventi negli ultimi 12 mesi</div><div class="card">${S.events.length?bars(perMese.map(([l,n])=>[l,n]).filter(r=>true)):bars([])}</div>
@@ -1970,6 +2065,7 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
      <button type="button" class="side-row" id="sideLogout" aria-haspopup="dialog" aria-expanded="false">${ic('logout')}<span>Disconnettersi<small id="sideEmail"></small></span></button></div>
     <button type="button" class="side-row" data-go="sync">${ic('cloud')}<span>Sincronizzazione<small id="sideSync"></small></span></button>
    </div>
+   <div class="side-card"><button type="button" class="side-row" data-go="calendario">${ic('calendar')}<span>Calendario</span></button><button type="button" class="side-row" data-go="prodotti">${ic('flask')}<span>Prodotti</span></button><button type="button" class="side-row" data-go="guida">${ic('book')}<span>Guida e schede</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="sync">${ic('save')}<span>Salvataggio e backup</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="set">${ic('gear')}<span>Impostazioni</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="caffe">${ic('coffee')}<span>Offrimi un caffè<small>Sostieni l'app con una donazione</small></span></button></div>
@@ -1980,7 +2076,7 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
   const open=()=>{updSide();sp.classList.add('open');bg.classList.add('on');sp.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');setTimeout(()=>$('#sideClose').focus({preventScroll:true}),60)};
   const close=()=>{hidePop();sp.classList.remove('open');bg.classList.remove('on');sp.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false')};
   btn.onclick=open;bg.onclick=close;$('#sideClose').onclick=close;
-  $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();b.dataset.go==='set'?go('impostazioni'):b.dataset.go==='caffe'?openCaffe():openSync()});
+  $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();['calendario','prodotti','guida'].includes(b.dataset.go)?go(b.dataset.go):b.dataset.go==='set'?go('impostazioni'):b.dataset.go==='caffe'?openCaffe():openSync()});
   ml.onclick=ev=>{ev.stopPropagation();const o=pop.hidden;pop.hidden=!o;ml.setAttribute('aria-expanded',String(o));if(o)$('#logoutOk').focus()};
   $('#logoutOk').onclick=async ev=>{ev.stopPropagation();hidePop();let ok=true;try{ok=await DB.logout()!==false}catch(_){}if(!ok)return;close();location.hash='';location.reload()};
   document.addEventListener('click',ev=>{if(!pop.hidden&&!ev.target.closest('#logoutPop'))hidePop()});
