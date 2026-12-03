@@ -1049,8 +1049,8 @@ async function initFirebase(){
       await A.signOut(auth); return true;
     },
     col:c=>F.collection(db,'users',S.user.uid,c),
-    async set(c,id,data){trackWrite();await sent(F.setDoc(F.doc(db,'users',S.user.uid,c,id),data))},
-    async del(c,id){trackWrite();await sent(F.deleteDoc(F.doc(db,'users',S.user.uid,c,id)))},
+    async set(c,id,data){nuvolaDopoModifica();trackWrite();await sent(F.setDoc(F.doc(db,'users',S.user.uid,c,id),data))},
+    async del(c,id){tombAdd(c,id);nuvolaDopoModifica();trackWrite();await sent(F.deleteDoc(F.doc(db,'users',S.user.uid,c,id)))},
     async setSettings(data){trackWrite();await sent(F.setDoc(F.doc(db,'users',S.user.uid,'settings','main'),data,{merge:true}))},
     subscribe(c,cb){unsubs.push(F.onSnapshot(this.col(c),snap=>cb(snap.docs.map(d=>({id:d.id,...d.data()}))),dbErr))},
     subscribeSettings(cb){unsubs.push(F.onSnapshot(F.doc(db,'users',S.user.uid,'settings','main'),d=>cb(d.exists()?d.data():{}),dbErr))},
@@ -1068,8 +1068,8 @@ function initLocal(){
   const emit=c=>{(subs[c]||[]).forEach(cb=>cb(Object.entries(data[c]||{}).map(([id,v])=>({id,...v}))))};
   DB={
     mode:'local', onAuth:cb=>setTimeout(()=>cb({uid:'locale',email:'modalità prova'}),0), pend:()=>'', release(){}, saveSession(){}, savedSession:()=>null, guard(){}, rawSignOut:async()=>{}, logout:async()=>{}, login:async()=>{}, register:async()=>{}, google:async()=>{}, reset:async()=>{},
-    async set(c,id,v){data[c]=data[c]||{};data[c][id]=v;save();emit(c)},
-    async del(c,id){if(data[c])delete data[c][id];save();emit(c)},
+    async set(c,id,v){data[c]=data[c]||{};data[c][id]=v;save();emit(c);nuvolaDopoModifica()},
+    async del(c,id){tombAdd(c,id);if(data[c])delete data[c][id];save();emit(c);nuvolaDopoModifica()},
     async setSettings(v){data.settings={...(data.settings||{}),...v};save();(subs.__s||[]).forEach(cb=>cb(data.settings))},
     subscribe(c,cb){(subs[c]=subs[c]||[]).push(cb);if(c!=='photos')emit(c)},
     subscribeSettings(cb){(subs.__s=subs.__s||[]).push(cb);cb(data.settings||{})},
@@ -1919,7 +1919,7 @@ async function fileApri(){
   try{const [h]=await showOpenFilePicker({types:FS_TIPI});const d=JSON.parse(await (await h.getFile()).text());await ripristinaDati(d)}
   catch(e){if(e&&e.name!=='AbortError'){console.error(e);toast('File non valido')}}
 }
-async function buildBackup(){const photos=await DB.allPhotos();return{version:1,exported:new Date().toISOString(),plants:S.plants,events:S.events,reminders:S.reminders,done:Object.entries(S.done).map(([id,v])=>({id,...v})),settings:S.settings,photos}}
+async function buildBackup(){const photos=await DB.allPhotos();return{version:1,eliminati:tombOf(),exported:new Date().toISOString(),plants:S.plants,events:S.events,reminders:S.reminders,done:Object.entries(S.done).map(([id,v])=>({id,...v})),settings:S.settings,photos}}
 async function shareBackup(){
   busy('Preparo il backup…');let file;
   try{file=new File([JSON.stringify(await buildBackup())],`bonsai-backup-${today()}.json`,{type:'application/json'})}catch(e){console.error(e);toast('Backup non riuscito');return}finally{busy(false)}
@@ -1968,6 +1968,11 @@ function openSync(){
    <section class="sync-card"><div class="sync-card-head">${ic('cloud')}<h2>Sincronizzazione cloud</h2>${fb?'<span class="sync-badge">Attiva</span>':''}</div>
     <p class="sync-status">${fb?`Collegata a Firebase${S.user&&S.user.email?' con '+esc(S.user.email):''}. Piante, interventi, promemoria e foto sono uguali su tutti i tuoi dispositivi.`:'Firebase non è configurato: i dati restano su questo dispositivo.'}</p>
     ${fb?'<p class="sync-note">Le modifiche partono subito. Senza rete restano sul telefono e vengono inviate quando torna la connessione.</p>':''}</section>
+   <section class="sync-card"><div class="sync-card-head">${ic('cloud')}<h2>Sincronizzazione cloud</h2><span class="sync-badge">Consigliato</span></div>
+    <p class="sync-status">${dbxConnesso()||gdConnesso()?'Collegato a '+[dbxConnesso()?'Dropbox':'',gdConnesso()?'Google Drive':''].filter(Boolean).join(' e '):'Sincronizzazione non configurata'}</p>
+    <div class="sync-btns"><button type="button" class="sync-btn" data-a="dbx">${ic('cloud')}<span>Sincronizza con Dropbox</span></button><button type="button" class="sync-btn" data-a="gd">${ic('cloud')}<span>Sincronizza con Google Drive</span></button>${dbxConnesso()||gdConnesso()?`<button type="button" class="sync-btn" data-a="nuvola-salva">${ic('rotate')}<span>Sincronizza ora</span></button><button type="button" class="sync-btn" data-a="nuvola-ripristina">${ic('download')}<span>Ripristina dal cloud</span></button>`:''}</div>
+    ${dbxConnesso()?'<button type="button" class="sync-link" data-a="dbx-off">Scollega Dropbox</button>':''}${gdConnesso()?'<button type="button" class="sync-link" data-a="gd-off">Scollega Google Drive</button>':''}
+    <p class="sync-note">Con Dropbox o Google Drive (uno solo alla volta) le ricette vengono sincronizzate ogni 15 minuti e quando tocchi Sincronizza ora. Le ricette cancellate non vengono rimosse dagli altri dispositivi.</p></section>
    <section class="sync-card"><div class="sync-card-head">${ic('file')}<h2>File del ricettario</h2></div><div class="sync-btns"><button type="button" class="sync-btn" data-a="fopen">${ic('download')}<span>Apri un file</span></button><button type="button" class="sync-btn" data-a="fnew">${ic('upload')}<span>Crea un file</span></button></div><p class="sync-note">${FS_OK?'Il file contiene piante, interventi e impostazioni. Si apre e si crea con il selettore del computer. Non si aggiorna da solo: per averlo aggiornato, crea di nuovo il file. Su iPhone non è disponibile.':'Su questo dispositivo non è disponibile: usa il backup manuale qui sotto.'}</p></section>
    <section class="sync-card"><div class="sync-card-head">${ic('save')}<h2>Backup manuale</h2></div>
     <div class="sync-btns"><button type="button" class="sync-btn" data-a="exp">${ic('download')}<span>Crea un backup</span></button><button type="button" class="sync-btn" data-a="shr">${ic('share')}<span>Condividi il backup</span></button><button type="button" class="sync-btn" data-a="imp">${ic('upload')}<span>Ripristina un backup</span></button></div>
@@ -1979,7 +1984,7 @@ function openSync(){
   const close=()=>{el.remove();document.removeEventListener('keydown',kd)};
   const kd=e=>{if(e.key==='Escape'&&!document.querySelector('.cdlg-ov'))close()};document.addEventListener('keydown',kd);
   $('[data-x]',el).onclick=close;
-  $$('[data-a]',el).forEach(b=>b.onclick=()=>({exp:makeBackup,shr:shareBackup,imp:restoreBackup,ics:exportICS,csv:exportCSV,rep:openReport,fnew:fileNuovo,fopen:fileApri})[b.dataset.a]());
+  $$('[data-a]',el).forEach(b=>b.onclick=()=>({dbx:dbxAzione,gd:gdAzione,'nuvola-salva':nuvolaSalva,'nuvola-ripristina':nuvolaRipristina,'dbx-off':dbxScollega,'gd-off':gdScollega,exp:makeBackup,shr:shareBackup,imp:restoreBackup,ics:exportICS,csv:exportCSV,rep:openReport,fnew:fileNuovo,fopen:fileApri})[b.dataset.a]());
   document.body.append(el);$('[data-x]',el).focus();
 }
 
@@ -2175,6 +2180,107 @@ async function dbxFineAccesso(){
 }
 dbxFineAccesso();
 
+/* ---- Backup nel cloud: un file bonsai-backup su Dropbox e/o Google Drive, con invio e ripristino manuali ---- */
+const NUV_NOME='shizuku-backup.json', LS_GD_FILE='shizuku_gdrive_file';
+async function dbxCarica(t){
+  const tok=await dbxAccessToken();
+  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:'/'+NUV_NOME,mode:'overwrite',mute:true})},body:t});
+  if(!r.ok) throw new Error('caricamento su Dropbox non riuscito');
+}
+async function dbxScarica(){
+  const tok=await dbxAccessToken();
+  const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+tok,'Dropbox-API-Arg':JSON.stringify({path:'/'+NUV_NOME})}});
+  if(r.status===409) return null;
+  if(!r.ok) throw new Error('lettura da Dropbox non riuscita');
+  return r.text();
+}
+async function gdCarica(t){
+  const tok=await gdToken(true);
+  let id=localStorage.getItem(LS_GD_FILE)||'';
+  if(id){
+    const r=await fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:t});
+    if(r.ok) return;
+    if(r.status!==404) throw new Error('caricamento su Google Drive non riuscito');
+    id='';
+  }
+  const b='shizuku'+Date.now();
+  const meta=JSON.stringify({name:NUV_NOME,mimeType:'application/json'});
+  const corpo='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+t+'\r\n--'+b+'--';
+  const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'multipart/related; boundary='+b},body:corpo});
+  if(!r.ok) throw new Error('caricamento su Google Drive non riuscito');
+  const j=await r.json(); localStorage.setItem(LS_GD_FILE,j.id);
+}
+async function gdScarica(){
+  const tok=await gdToken(true);
+  let id=localStorage.getItem(LS_GD_FILE)||'';
+  if(!id){
+    const q=encodeURIComponent("name='"+NUV_NOME+"' and trashed=false");
+    const r=await fetch('https://www.googleapis.com/drive/v3/files?fields=files(id)&q='+q,{headers:{Authorization:'Bearer '+tok}});
+    if(!r.ok) throw new Error('ricerca su Google Drive non riuscita');
+    const j=await r.json(); id=j.files&&j.files[0]?j.files[0].id:'';
+    if(!id) return null;
+    localStorage.setItem(LS_GD_FILE,id);
+  }
+  const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+tok}});
+  if(!r.ok) throw new Error('lettura da Google Drive non riuscita');
+  return r.text();
+}
+async function nuvolaSalva(){ await nuvolaCiclo(true); }
+async function nuvolaRipristina(){
+  if(!dbxConnesso()&&!gdConnesso()) return toast('Collega prima Dropbox o Google Drive');
+  busy('Leggo dal cloud…');
+  let txt=null;
+  try{ txt = dbxConnesso() ? await dbxScarica() : await gdScarica(); }
+  catch(e){ busy(false); return toast('Lettura dal cloud: '+e.message); }
+  busy(false);
+  if(!txt) return toast('Nessun backup nel cloud');
+  let d; try{ d=JSON.parse(txt); }catch(e){ return toast('Backup nel cloud non valido'); }
+  await ripristinaDati(d);
+}
+function dbxScollega(){ localStorage.removeItem(LS_DBX_RT); localStorage.removeItem(LS_DBX_MAIL); toast('Dropbox scollegato'); }
+function gdScollega(){ gdTok=null; localStorage.removeItem(LS_GD_ON); localStorage.removeItem(LS_GD_MAIL); localStorage.removeItem(LS_GD_FILE); toast('Google Drive scollegato'); }
+/* ---- Sincronizzazione: unione con le eliminazioni tracciate, manuale e automatica ---- */
+function tombOf(){ try{ return JSON.parse(localStorage.getItem('shizuku_eliminati')||'{}'); }catch(e){ return {}; } }
+function tombAdd(c,id){ const t=tombOf(); t[c+'/'+id]=Date.now(); try{ localStorage.setItem('shizuku_eliminati',JSON.stringify(t)); }catch(e){} }
+var nuvolaTimer=null, nuvolaInCorso=false;
+function nuvolaDopoModifica(){ if(!(localStorage.getItem('shizuku_dropbox_rt')||localStorage.getItem('shizuku_gdrive'))) return; clearTimeout(nuvolaTimer); nuvolaTimer=setTimeout(()=>nuvolaCiclo(false),4000); }
+async function nuvolaUnisci(d){
+  const t=tombOf(), rt=d.eliminati||{};
+  for(const k of Object.keys(rt)){
+    if(t[k]) continue;
+    const i=k.indexOf('/'), c=k.slice(0,i), id=k.slice(i+1);
+    if(!COLS.includes(c)) continue;
+    t[k]=rt[k]; try{ localStorage.setItem('shizuku_eliminati',JSON.stringify(t)); }catch(e){}
+    try{ await DB.del(c,id); }catch(e){ console.error(e); }
+  }
+  const locali={plants:new Set((S.plants||[]).map(x=>x.id)),events:new Set((S.events||[]).map(x=>x.id)),reminders:new Set((S.reminders||[]).map(x=>x.id)),done:new Set(Object.keys(S.done||{})),photos:new Set((await DB.allPhotos()).map(x=>x.id))};
+  for(const c of COLS){
+    for(const x of (d[c]||[])){
+      if(!x||!x.id||locali[c].has(x.id)||t[c+'/'+x.id]) continue;
+      const {id,...v}=x; await DB.set(c,id,v);
+    }
+  }
+}
+async function nuvolaCiclo(manuale){
+  const collegato=!!(localStorage.getItem('shizuku_dropbox_rt')||localStorage.getItem('shizuku_gdrive'))||dbxConnesso()||gdConnesso();
+  if(!collegato){ if(manuale) toast('Collega prima Dropbox o Google Drive'); return; }
+  if(!S.ready){ if(manuale) toast('Attendi il caricamento dei dati'); return; }   // mai inviare prima di aver letto i dati locali
+  if(nuvolaInCorso){ if(manuale) toast('Sincronizzazione già in corso'); return; }
+  nuvolaInCorso=true;
+  if(manuale) busy('Sincronizzo…');
+  try{
+    const txt=dbxConnesso()?await dbxScarica():await gdScarica();
+    if(txt) await nuvolaUnisci(JSON.parse(txt));
+    const t=JSON.stringify(await buildBackup());
+    if(dbxConnesso()) await dbxCarica(t);
+    if(gdConnesso()) await gdCarica(t);
+    if(manuale) toast('Sincronizzazione completata');
+  }catch(e){ if(manuale) toast('Sincronizzazione: '+e.message); else console.error('Sincronizzazione automatica:',e.message); }
+  finally{ nuvolaInCorso=false; if(manuale) busy(false); }
+}
+/* ---- Azioni dei pulsanti Dropbox e Google Drive nella schermata Salvataggio ---- */
+async function dbxAzione(){ if(!dbxConnesso()) return dbxConnetti(); try{ const d=await dbxVerifica(); toast('Dropbox funziona: '+(d.email||'account verificato')); }catch(e){ toast('Dropbox: '+e.message); } }
+async function gdAzione(){ try{ const d=await gdVerifica(true); toast('Google Drive funziona: '+(d.email||'account verificato')); }catch(e){ toast('Google Drive: '+e.message); } }
 /* ---- Google Drive (Google Identity Services, permesso drive.file) ---- */
 const GD_CLIENT_ID='5087072240-qv9ec7u363qbhmv6v3r4i9mlvnf7smmj.apps.googleusercontent.com', GD_SCOPE='openid email https://www.googleapis.com/auth/drive.file', LS_GD_ON='shizuku_gdrive', LS_GD_MAIL='shizuku_gdrive_email';
 let gdTok=null;
@@ -2199,6 +2305,7 @@ async function gdVerifica(interattivo){
   if(!r.ok) throw new Error('Google non risponde');
   const j=await r.json(); localStorage.setItem(LS_GD_MAIL,j.email||''); localStorage.setItem(LS_GD_ON,'1'); return j;
 }
+setInterval(()=>nuvolaCiclo(false),15*60*1000); setTimeout(()=>nuvolaCiclo(false),6000);
 </script>
 <script>
 (function(){const apply=()=>{if(!window.__VER)return;document.querySelectorAll('[data-version]').forEach(e=>{if(e.textContent!==window.__VER)e.textContent=window.__VER;});};
