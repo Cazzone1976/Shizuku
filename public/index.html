@@ -1845,6 +1845,16 @@ function vSettings(V){
     <button type="button" class="fs-row fs-action" id="sReset"><span>Ripristina predefiniti</span></button>
    </div>
    <p class="fs-note">Colore e tema valgono solo su questo dispositivo.</p>
+   <p class="fs-h">Dropbox</p>
+   <div class="fs-card">
+    <button type="button" class="fs-row fs-action" id="sDbx"><span>${dbxConnesso()?'Account collegato':'Collega account'}</span><span class="fs-val">${dbxConnesso()?esc(localStorage.getItem(LS_DBX_MAIL)||'verifica')+' ›':'Collega ›'}</span></button>
+   </div>
+   <p class="fs-note">Verifica il collegamento a Dropbox con il tuo account.</p>
+   <p class="fs-h">Google Drive</p>
+   <div class="fs-card">
+    <button type="button" class="fs-row fs-action" id="sGd"><span>${gdConnesso()?'Account collegato':'Collega account'}</span><span class="fs-val">${gdConnesso()?esc(localStorage.getItem(LS_GD_MAIL)||'verifica')+' ›':'Collega ›'}</span></button>
+   </div>
+   <p class="fs-note">Verifica il collegamento a Google Drive con il tuo account Google.</p>
    <p class="fs-h">Promemoria</p>
    <div class="fs-card">
     <button type="button" class="fs-row fs-action" id="sHour"><span>Ora dell'avviso giornaliero</span><span class="fs-val">${pad(st.notifyHour??8)}:00 ›</span></button>
@@ -1877,6 +1887,8 @@ function vSettings(V){
   $('#sGarden').onchange=e=>DB.setSettings({gardenCal:e.target.checked});$('#sTreat').onchange=e=>DB.setSettings({speciesTreat:e.target.checked});$('#sWork').onchange=e=>DB.setSettings({speciesWork:e.target.checked});
   $('#sCol').onclick=openColore;
   $$('[data-tema]',V).forEach(b=>b.onclick=()=>{setTheme(b.dataset.tema);$$('[data-tema]',V).forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+  $('#sDbx',V).onclick=async()=>{ if(!dbxConnesso()) return dbxConnetti(); try{ const d=await dbxVerifica(); toast('Dropbox funziona: '+(d.email||'account verificato')); }catch(e){ toast('Dropbox: '+e.message); } };
+  $('#sGd',V).onclick=async()=>{ try{ const d=await gdVerifica(true); toast('Google Drive funziona: '+(d.email||'account verificato')); }catch(e){ toast('Google Drive: '+e.message); } };
   $('#sReset').onclick=async()=>{if(!(await askConfirm({title:'Ripristinare i predefiniti?',detail:'Tornano il colore verde bonsai e il tema automatico.',ok:'Ripristina',danger:false,icon:'repeat'})))return;lsSet(LS_TEMA,null);lsSet(LS_COL,null);applyTheme();applyColore();render();toast('Aspetto ripristinato')};
   $('#sNotif').onclick=async()=>{if(!('Notification' in window)){toast('Questo browser non supporta le notifiche. Su iPhone: aggiungi l\'app alla schermata Home.');return}const p=await Notification.requestPermission();if(p==='granted'){notify('Shizuku','Le notifiche sono attive.');render()}else toast('Permesso negato')};
   $('#sIcs').onclick=exportICS;
@@ -2124,6 +2136,69 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 });
 })();
 window.__S=S; window.__buildTasks=buildTasks;
+
+/* ---- Dropbox (PKCE, senza segreti) ---- */
+const DBX_KEY='edwchck6f5vvvww', DBX_TOKEN_URL='https://api.dropboxapi.com/oauth2/token', LS_DBX_RT='shizuku_dropbox_rt', LS_DBX_MAIL='shizuku_dropbox_mail';
+const dbxRedirect=()=>location.origin+location.pathname;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dbxConnesso=()=>!!localStorage.getItem(LS_DBX_RT);
+async function dbxConnetti(){
+  const v=b64u(crypto.getRandomValues(new Uint8Array(32)).buffer);
+  const sfida=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
+  sessionStorage.setItem('dbx_verifier',v);
+  location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:DBX_KEY,response_type:'code',code_challenge:b64u(sfida),code_challenge_method:'S256',token_access_type:'offline',redirect_uri:dbxRedirect()});
+}
+async function dbxAccessToken(){
+  const rt=localStorage.getItem(LS_DBX_RT); if(!rt) throw new Error('Dropbox non collegato');
+  const r=await fetch(DBX_TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:rt,client_id:DBX_KEY})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token) throw new Error(j.error_description||'collegamento scaduto, ricollega Dropbox');
+  return j.access_token;
+}
+async function dbxVerifica(){
+  const t=await dbxAccessToken();
+  const r=await fetch('https://api.dropboxapi.com/2/users/get_current_account',{method:'POST',headers:{Authorization:'Bearer '+t}});
+  if(!r.ok) throw new Error('Dropbox non risponde');
+  const d=await r.json(); localStorage.setItem(LS_DBX_MAIL,d.email||''); return d;
+}
+async function dbxFineAccesso(){
+  const code=new URLSearchParams(location.search).get('code'); if(!code) return;
+  const v=sessionStorage.getItem('dbx_verifier'); history.replaceState(null,'',location.pathname); if(!v) return;
+  sessionStorage.removeItem('dbx_verifier');
+  try{
+    const r=await fetch(DBX_TOKEN_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,grant_type:'authorization_code',client_id:DBX_KEY,redirect_uri:dbxRedirect(),code_verifier:v})});
+    const j=await r.json();
+    if(!r.ok||!j.refresh_token) throw new Error(j.error_description||'risposta non valida');
+    localStorage.setItem(LS_DBX_RT,j.refresh_token);
+    const d=await dbxVerifica(); toast('Dropbox collegato: '+(d.email||'account verificato'));
+  }catch(e){ toast('Collegamento Dropbox non riuscito: '+e.message); }
+}
+dbxFineAccesso();
+
+/* ---- Google Drive (Google Identity Services, permesso drive.file) ---- */
+const GD_CLIENT_ID='5087072240-qv9ec7u363qbhmv6v3r4i9mlvnf7smmj.apps.googleusercontent.com', GD_SCOPE='openid email https://www.googleapis.com/auth/drive.file', LS_GD_ON='shizuku_gdrive', LS_GD_MAIL='shizuku_gdrive_email';
+let gdTok=null;
+const gdConnesso=()=>!!localStorage.getItem(LS_GD_ON);
+function gdCaricaGIS(){
+  if(window.google&&google.accounts&&google.accounts.oauth2) return Promise.resolve();
+  return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.onload=()=>ok(); s.onerror=()=>ko(new Error('impossibile caricare il login Google')); document.head.appendChild(s); });
+}
+async function gdToken(interattivo){
+  if(gdTok&&Date.now()<gdTok.exp) return gdTok.v;
+  await gdCaricaGIS();
+  return new Promise((ok,ko)=>{
+    const c=google.accounts.oauth2.initTokenClient({client_id:GD_CLIENT_ID,scope:GD_SCOPE,
+      callback:r=>{ if(r.error||!r.access_token) return ko(new Error('accesso Google non riuscito')); gdTok={v:r.access_token,exp:Date.now()+((Number(r.expires_in)||3600)-60)*1000}; ok(gdTok.v); },
+      error_callback:()=>ko(new Error('accesso Google annullato o bloccato'))});
+    c.requestAccessToken({prompt: interattivo && !gdConnesso() ? 'consent' : ''});
+  });
+}
+async function gdVerifica(interattivo){
+  const t=await gdToken(interattivo);
+  const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+t}});
+  if(!r.ok) throw new Error('Google non risponde');
+  const j=await r.json(); localStorage.setItem(LS_GD_MAIL,j.email||''); localStorage.setItem(LS_GD_ON,'1'); return j;
+}
 </script>
 <script>
 (function(){const apply=()=>{if(!window.__VER)return;document.querySelectorAll('[data-version]').forEach(e=>{if(e.textContent!==window.__VER)e.textContent=window.__VER;});};
