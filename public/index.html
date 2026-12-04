@@ -301,18 +301,18 @@ header.top.scrolled{border-bottom-color:var(--border)}
 .side-back svg{width:20px;height:20px}
 .side-title{display:flex;align-items:center;gap:18px;padding:10px 6px 28px}
 .side-title img{width:72px;height:72px;border-radius:18px;box-shadow:var(--shadow);flex:0 0 72px}
-.side-title h2{font-size:30px;line-height:1.15}
-.side-title p{font-size:19px;color:var(--muted);margin:4px 0 0}
+.side-title h2{font-size:2.2rem;line-height:1.15}
+.side-title p{font-size:1.2rem;color:var(--muted);margin:4px 0 0}
 .side-card{background:var(--card);border-radius:26px;overflow:hidden;margin:0 0 14px}
 .side-card.has-pop{overflow:visible}
-.side-row{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;padding:14px 20px;text-align:left;font:inherit;font-size:19px;color:var(--fg);background:none;border:0;position:relative;cursor:pointer;border-radius:0}
-.side-row::after{content:"";position:absolute;left:62px;right:0;bottom:0;border-bottom:1px solid var(--border)}
+.side-row{display:flex;align-items:center;gap:16px;width:100%;min-height:60px;padding:14px 20px;text-align:left;font:inherit;font-size:1.25rem;color:var(--fg);background:none;border:0;position:relative;cursor:pointer;border-radius:0}
+.side-row::after{content:"";position:absolute;left:58px;right:0;bottom:0;border-bottom:1px solid var(--border)}
 .side-card>:last-child::after,.side-card>:last-child>.side-row::after{display:none}
 .side-row:hover{background:var(--soft)}
 .side-card>:first-child,.side-card>:first-child>.side-row{border-radius:26px 26px 0 0}
 .side-card>:last-child,.side-card>:last-child>.side-row{border-radius:0 0 26px 26px}
 .side-card>:only-child,.side-card>:only-child>.side-row{border-radius:26px}
-.side-row svg.i{width:26px;height:26px;color:var(--primary)}
+.side-row svg.i{width:28px;height:28px;color:var(--primary);stroke-width:2}
 .side-row span{min-width:0}
 .side-row small{display:block;font-size:16px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
 .sync-box{padding:16px 20px 6px}
@@ -915,7 +915,7 @@ Object.assign(P,{
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
  sunmoon:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/><path d="M12 8v8a4 4 0 0 0 0-8Z" fill="currentColor"/>',
- cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+ cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 0 1 0 9z"/><path d="M12 12v4"/><path d="m10 14 2 2 2-2"/>',
  save:'<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  list:'<rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M13 7h8M13 17h8"/>',
