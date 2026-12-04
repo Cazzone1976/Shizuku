@@ -1328,7 +1328,7 @@ function viewPhoto(list,i){
 }
 
 /* ================== NAVIGAZIONE ================== */
-const TABS=[{id:'piante',l:'Alberi',i:'tree'},{id:'oggi',l:'Cure',i:'today'},{id:'statistiche',l:'Progressi',i:'chart'},{id:'impostazioni',l:'Profilo',i:'gear'}];
+const TABS=[{id:'piante',l:'Alberi',i:'tree'},{id:'oggi',l:'Cure',i:'today'},{id:'statistiche',l:'Progressi',i:'chart'},{id:'calendario',l:'Calendario',i:'calendar'}];
 let route={name:'oggi',arg:null}; const stack=[];
 function go(name,arg=null,push=true){if(push&&(TABS.some(t=>t.id===name)))stack.length=0;else if(push)stack.push(route);route={name,arg};render();window.scrollTo(0,0);history.replaceState(null,'','#'+name+(arg?'/'+arg:''))}
 function back(){const r=stack.pop()||{name:'oggi'};route=r;render()}
@@ -1861,16 +1861,6 @@ function vSettings(V){
     <button type="button" class="fs-row fs-action" id="sReset"><span>Ripristina predefiniti</span></button>
    </div>
    <p class="fs-note">Colore e tema valgono solo su questo dispositivo.</p>
-   <p class="fs-h">Dropbox</p>
-   <div class="fs-card">
-    <button type="button" class="fs-row fs-action" id="sDbx"><span>${dbxConnesso()?'Account collegato':'Collega account'}</span><span class="fs-val">${dbxConnesso()?esc(localStorage.getItem(LS_DBX_MAIL)||'verifica')+' ›':'Collega ›'}</span></button>
-   </div>
-   <p class="fs-note">Verifica il collegamento a Dropbox con il tuo account.</p>
-   <p class="fs-h">Google Drive</p>
-   <div class="fs-card">
-    <button type="button" class="fs-row fs-action" id="sGd"><span>${gdConnesso()?'Account collegato':'Collega account'}</span><span class="fs-val">${gdConnesso()?esc(localStorage.getItem(LS_GD_MAIL)||'verifica')+' ›':'Collega ›'}</span></button>
-   </div>
-   <p class="fs-note">Verifica il collegamento a Google Drive con il tuo account Google.</p>
    <p class="fs-h">Promemoria</p>
    <div class="fs-card">
     <button type="button" class="fs-row fs-action" id="sHour"><span>Ora dell'avviso giornaliero</span><span class="fs-val">${pad(st.notifyHour??8)}:00 ›</span></button>
@@ -1885,13 +1875,6 @@ function vSettings(V){
     <button type="button" class="fs-row fs-action" id="sIcs"><span>Esporta le scadenze nel calendario</span><span class="fs-val">.ics ›</span></button>
    </div>
    <p class="fs-note">Quando l'app è aperta (o installata sulla schermata Home) ti avviso delle scadenze del giorno. Per avere gli avvisi anche ad app chiusa, esporta le scadenze nel calendario del telefono.</p>
-   <p class="fs-h">Dati</p>
-   <div class="fs-card">
-    <button type="button" class="fs-row fs-action" id="sStat"><span>Statistiche della collezione</span><span class="fs-val">›</span></button>
-    <button type="button" class="fs-row fs-action" id="sRep"><span>Report per inventario o assicurazione</span><span class="fs-val">›</span></button>
-    <button type="button" class="fs-row fs-action" id="sSync"><span>Salvataggio o ripristino</span><span class="fs-val">›</span></button>
-    <div class="fs-row"><span>Archivio</span><span class="fs-val">${DB.mode==='firebase'?'Firebase':'Solo questo dispositivo'}</span></div>
-   </div>
    <p class="fs-h">Versione</p>
    <div class="fs-card"><div class="fs-row"><span>Shizuku</span></div></div>
    <p class="fs-note" data-version>${esc($('#versione').textContent)}</p>
@@ -1903,12 +1886,10 @@ function vSettings(V){
   $('#sGarden').onchange=e=>DB.setSettings({gardenCal:e.target.checked});$('#sTreat').onchange=e=>DB.setSettings({speciesTreat:e.target.checked});$('#sWork').onchange=e=>DB.setSettings({speciesWork:e.target.checked});
   $('#sCol').onclick=openColore;
   $$('[data-tema]',V).forEach(b=>b.onclick=()=>{setTheme(b.dataset.tema);$$('[data-tema]',V).forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
-  $('#sDbx',V).onclick=async()=>{ if(!dbxConnesso()) return dbxConnetti(); try{ const d=await dbxVerifica(); toast('Dropbox funziona: '+(d.email||'account verificato')); }catch(e){ toast('Dropbox: '+e.message); } };
-  $('#sGd',V).onclick=async()=>{ try{ const d=await gdVerifica(true); toast('Google Drive funziona: '+(d.email||'account verificato')); }catch(e){ toast('Google Drive: '+e.message); } };
   $('#sReset').onclick=async()=>{if(!(await askConfirm({title:'Ripristinare i predefiniti?',detail:'Tornano il colore verde bonsai e il tema automatico.',ok:'Ripristina',danger:false,icon:'repeat'})))return;lsSet(LS_TEMA,null);lsSet(LS_COL,null);applyTheme();applyColore();render();toast('Aspetto ripristinato')};
   $('#sNotif').onclick=async()=>{if(!('Notification' in window)){toast('Questo browser non supporta le notifiche. Su iPhone: aggiungi l\'app alla schermata Home.');return}const p=await Notification.requestPermission();if(p==='granted'){notify('Shizuku','Le notifiche sono attive.');render()}else toast('Permesso negato')};
   $('#sIcs').onclick=exportICS;
-  $('#sSync').onclick=openSync;$('#sStat').onclick=()=>go('statistiche');$('#sRep').onclick=openReport;
+  
 }
 function openColore(){
   const cur=colIdx();const body=document.createElement('div');
@@ -1977,7 +1958,7 @@ function exportCSV(){
     return [p.nome,spec(p.speciesId)?.nome||p.speciesAltra||'',STADI.find(x=>x.v===p.stadio)?.l||'',p.eta??'',p.altezza??'',p.tronco??'',p.posizione||'',p.vaso||'',r&&/^\d{4}-\d\d-\d\d$/.test(r)?fmtDate(r,{year:true}):(r||''),p.archiviata?'Sì':'',n?`${n.title} (${n.until?'questo mese':fmtDate(n.date,{year:true})})`:'',p.note||'']});
   dl('﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n'),'text/csv;charset=utf-8',`bonsai-piante-${today()}.csv`);toast(`${rows.length} piante esportate`)}
 function openSync(){
-  const el=document.createElement('div');el.className='sync-screen';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Salvataggio o ripristino');
+  const el=document.createElement('div');el.className='sync-screen';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Sincronizzazione e Backup');
   const draw=()=>{
   const fb=DB.mode==='firebase',dbx=dbxConnesso(),gd=gdConnesso(),collegato=dbx||gd,serv=dbx?'Dropbox':'Google Drive';
   const ultima=Number(localStorage.getItem('shizuku_ultima_sync'))||0;
@@ -1986,7 +1967,7 @@ function openSync(){
   else if(fb) stato='Le piante sono già sincronizzate con il tuo account'+(S.user&&S.user.email?' ('+esc(S.user.email)+')':'')+'.';
   if(!fb) stato='Accedi con un account per sincronizzare con Dropbox o altri servizi.';
   if(nuvolaInCorso) stato='Sincronizzazione in corso…';
-  el.innerHTML=`<header class="sync-bar"><button type="button" class="sync-back" data-x aria-label="Indietro">${ic('back')}</button><span class="sync-title">Salvataggio o ripristino</span><span aria-hidden="true"></span></header>
+  el.innerHTML=`<header class="sync-bar"><button type="button" class="sync-back" data-x aria-label="Indietro">${ic('back')}</button><span class="sync-title">Sincronizzazione e Backup</span><span aria-hidden="true"></span></header>
   <div class="sync-body">
    ${fb||collegato?'':`<div class="sync-warn">${ic('alert')}<p>Le tue piante sono salvate solo su questo dispositivo. Attiva la sincronizzazione cloud o crea un backup per evitare di perderle.</p></div>`}
    <section class="sync-card"><div class="sync-card-head">${ic('cloudsync')}<h2>Sincronizzazione cloud</h2><span class="sync-badge">Consigliato</span></div>
@@ -2115,7 +2096,7 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
     <div class="sync-box" id="sideSyncBox" hidden><p class="sync-h">Connesso a</p><div class="sync-acct"><b id="sideSyncNome">Firebase</b><small id="sideSyncMail"></small></div><button type="button" class="sync-ora" id="sideSyncOra">Sincronizza adesso</button><p class="sync-foot" id="sideSyncUltima" hidden></p></div>
     <button type="button" class="side-row" id="sideSyncRow" data-go="sync">${ic('cloud')}<span>Sincronizzazione<small id="sideSync"></small></span></button>
    </div>
-   <div class="side-card"><button type="button" class="side-row" data-go="calendario">${ic('calendar')}<span>Calendario</span></button><button type="button" class="side-row" data-go="prodotti">${ic('flask')}<span>Prodotti</span></button><button type="button" class="side-row" data-go="guida">${ic('book')}<span>Guida e schede</span></button></div>
+   <div class="side-card"><button type="button" class="side-row" data-go="prodotti">${ic('flask')}<span>Prodotti</span></button><button type="button" class="side-row" data-go="guida">${ic('book')}<span>Guida e schede</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="sync">${ic('save')}<span>Sincronizzazione e Backup</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="set">${ic('gear')}<span>Impostazioni</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="caffe">${ic('coffee')}<span>Offrimi un caffè<small>Sostieni l'app con una donazione</small></span></button></div>
@@ -2126,7 +2107,7 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
   const open=()=>{updSide();sp.classList.add('open');bg.classList.add('on');sp.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');setTimeout(()=>$('#sideClose').focus({preventScroll:true}),60)};
   const close=()=>{hidePop();sp.classList.remove('open');bg.classList.remove('on');sp.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false')};
   btn.onclick=open;bg.onclick=close;$('#sideClose').onclick=close;
-  $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();['calendario','prodotti','guida'].includes(b.dataset.go)?go(b.dataset.go):b.dataset.go==='set'?go('impostazioni'):b.dataset.go==='caffe'?openCaffe():openSync()});
+  $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();['prodotti','guida'].includes(b.dataset.go)?go(b.dataset.go):b.dataset.go==='set'?go('impostazioni'):b.dataset.go==='caffe'?openCaffe():openSync()});
   ml.onclick=ev=>{ev.stopPropagation();const o=!sl.classList.contains('open');sl.classList.toggle('open',o);ml.setAttribute('aria-expanded',String(o))};
   $('#sideSyncOra').onclick=ev=>{ev.stopPropagation();nuvolaCiclo(true);};
   $('#logoutOk').onclick=async ev=>{ev.stopPropagation();hidePop();let ok=true;try{ok=await DB.logout()!==false}catch(_){}if(!ok)return;close();location.hash='';location.reload()};
