@@ -1630,7 +1630,9 @@ function openEventForm({plantId,fromTask,event,tipo}){
   const body=document.createElement('div');
   if(t)body.insertAdjacentHTML('beforeend',`<div class="alert info" style="margin-bottom:12px">${ic('check','sm')}<span>Registri: <b>${esc(t.title)}</b>. Al salvataggio la scadenza risulta fatta.</span></div>`);
   const typeF=pickField('Tipo di intervento',{display:evType(f.type).l,onTap:()=>wheelPicker({title:'Tipo di intervento',cols:[{values:EVENTI.map(e=>({v:e.v,l:e.l})),value:f.type,left:true}],onDone:([v])=>{f.type=v;f.chips=[];typeF.querySelector('button').setVal(evType(v).l);drawDyn()}})});
-  const dateF=pickField('Data',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDate('Data',f.date,v=>{f.date=v;dateF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}))})});
+  const dateF=pickField('Data',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDate('Data',f.date,v=>{f.date=v;dateF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}));drawDateHint()})});
+  const dateHint=document.createElement('p');dateHint.className='small muted';dateHint.style.cssText='margin:-6px 4px 12px';
+  const drawDateHint=()=>{dateHint.hidden=!!t||ed;dateHint.innerHTML=f.date>today()?ic('bell','sm')+' Data futura: sarà salvato come <b>promemoria</b> e comparirà in Cure.':'Data di oggi o passata: viene registrato come intervento <b>già fatto</b>.'};drawDateHint();
   const plantsBox=document.createElement('div');plantsBox.className='field';
   const drawPlants=()=>{const act=S.plants.filter(p=>!p.archiviata||f.plantIds.includes(p.id));plantsBox.innerHTML=`<span class="lab">Piante (${f.plantIds.length})</span><div class="row wrap" style="gap:6px">${act.map(p=>`<button type="button" class="chip" data-pp="${p.id}" aria-pressed="${f.plantIds.includes(p.id)}">${esc(p.nome)}</button>`).join('')}${act.length>2?`<button type="button" class="chip" data-all>${f.plantIds.length===act.length?'Nessuna':'Tutte'}</button>`:''}</div>`;
     $$('[data-pp]',plantsBox).forEach(b=>b.onclick=()=>{const id=b.dataset.pp;f.plantIds=f.plantIds.includes(id)?f.plantIds.filter(x=>x!==id):[...f.plantIds,id];drawPlants()});
@@ -1661,7 +1663,7 @@ function openEventForm({plantId,fromTask,event,tipo}){
   tail.innerHTML=`<label class="field"><span class="lab">Note (come l'hai fatto, cosa hai notato)</span><textarea class="input" id="eNote" placeholder="es. potato sopra la seconda coppia di foglie, tolti i rami incrociati">${esc(f.note||'')}</textarea></label>
    ${ed?'':`<button type="button" class="btn block" id="ePh">${ic('camera','sm')} Aggiungi una foto</button><div id="ePhPrev" class="small muted" style="margin-top:6px"></div>`}
    ${ed?`<button type="button" class="btn sm danger" id="eDel" style="margin-top:8px">${ic('trash','sm')} Elimina intervento</button>`:''}`;
-  body.append(typeF,dateF,plantsBox,dyn,tail);
+  body.append(typeF,dateF,dateHint,plantsBox,dyn,tail);
   const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';foot.innerHTML=`<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
   const s=sheet({title:ed?'Modifica intervento':'Nuovo intervento',body,foot});
   $('[data-c]',foot).onclick=s.close;
@@ -1670,6 +1672,13 @@ function openEventForm({plantId,fromTask,event,tipo}){
   $('[data-s]',foot).onclick=async()=>{
     if(!f.plantIds.length&&!(t&&t.garden)){toast('Scegli almeno una pianta');return}
     f.note=$('#eNote',body).value.trim();
+    if(!ed&&!t&&f.date>today()){
+      const det=[(f.chips||[]).join(', '),f.dose?`${f.dose} ${f.unit||''}`.trim():'',f.note].filter(Boolean).join(' · ');
+      const rem=strip({id:f.id,title:evType(f.type).l,date:f.date,every:0,unit:'w',plantIds:f.plantIds,evType:f.type,productId:f.productId||'',note:det});
+      await DB.set('reminders',f.id,rem);
+      if(photo)for(const pid of f.plantIds.slice(0,1))await savePhoto(pid,photo,evType(f.type).l,f.date,null);
+      s.close();toast('Promemoria salvato per '+fmtDate(f.date));return;
+    }
     if(t){f.taskIds=t.ids}
     const data=strip(f); Object.keys(data).forEach(k=>data[k]===undefined&&delete data[k]);
     await DB.set('events',f.id,data);
