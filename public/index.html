@@ -99,6 +99,7 @@ nav.tabs .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--
 .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.danger{background:var(--danger-soft);color:var(--danger)} .tag.ok{background:var(--ok-soft);color:var(--ok)}
 .seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px;margin:6px 0 4px}
 .seg button{flex:1;border:0;background:none;border-radius:11px;min-height:40px;font-weight:700;color:var(--muted);cursor:pointer;font-size:.9rem}
+.seg.s5 button{font-size:.8rem;padding:0 2px}
 .seg button[aria-selected="true"]{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
 .empty{text-align:center;padding:36px 16px;color:var(--muted)}
 .empty svg.i{width:46px;height:46px;stroke-width:1.4;color:var(--primary);opacity:.8;margin-bottom:6px}
@@ -1178,7 +1179,7 @@ function buildTasks(from,to){
   for(const t of T){(t.products||[]).forEach(id=>{const a=AGRO.find(x=>x.id===id);if(a&&a.stato!=='ok'&&!t.warn)t.warn=a.avviso})}
   return T.sort((a,b)=>a.date.localeCompare(b.date));
 }
-const isDone=t=>S.done[t.id]?.status==='done', isSkip=t=>S.done[t.id]?.status==='skip';
+const isDone=t=>S.done[t.id]?.status==='done', isSkip=t=>['skip','del'].includes(S.done[t.id]?.status);
 function agenda(){
   const td=today(); const T=buildTasks(addDays(td,-30),addDays(td,45));
   const open=t=>!isDone(t)&&!isSkip(t);
@@ -1534,7 +1535,7 @@ async function vPlant(V,id){
   <div class="row wrap" style="margin:0 0 4px;gap:8px">
     <button class="btn sm" id="addRem">${ic('bell','sm')} Promemoria</button>
   </div>
-  <div class="seg" role="tablist">${[['diario','Diario'],['foto','Foto'],['scadenze','Scadenze'],['info','Scheda']].map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${plantTab===k}">${l}</button>`).join('')}</div>
+  <div class="seg s5" role="tablist">${[['diario','Diario'],['foto','Foto'],['scadenze','Scadenze'],['saltati','Saltati'],['info','Scheda']].map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${plantTab===k}">${l}</button>`).join('')}</div>
   <div id="ptab"></div>`;
   $$('[data-t]',V).forEach(b=>b.onclick=()=>{plantTab=b.dataset.t;vPlant(V,id)});
   $('#addPh').onclick=()=>choosePhoto(ph=>photoMeta(async m=>{await savePhoto(id,ph,m.caption,today(),null,m.kind);toast('Foto salvata');plantTab='foto';render()}));
@@ -1551,6 +1552,8 @@ async function vPlant(V,id){
       ${(e.plantIds||[]).length>1?`<div class="tiny muted" style="margin-top:4px">Insieme ad altre ${e.plantIds.length-1} piante</div>`:''}</div></div>`}).join('')}</div>`
       :`<div class="card empty" style="margin-top:12px">${ic('note')}<p>Ancora nessun intervento registrato.<br>Usa “Intervento” per annotare concimazioni, potature, trattamenti…</p></div>`;
     $$('[data-ev]',T).forEach(c=>c.onclick=()=>openEventForm({event:S.events.find(e=>e.id===c.dataset.ev)}));
+    {const nSk=Object.entries(S.done).filter(([k,v])=>v&&v.status==='skip'&&k.includes('|'+id+'|')).length;
+     if(nSk){T.insertAdjacentHTML('beforeend',`<button type="button" class="btn block" id="goSk" style="margin-top:14px">${ic('skip','sm')} ${nSk} scadenz${nSk===1?'a saltata':'e saltate'}: vedi “Saltati” ›</button>`);$('#goSk',T).onclick=()=>{plantTab='saltati';vPlant(V,id)}}}
   } else if(plantTab==='foto'){
     T.innerHTML=`<p class="muted small">Caricamento…</p>`;
     const ph=await photosOf(id); if(route.arg!==id||plantTab!=='foto')return;
@@ -1563,6 +1566,15 @@ async function vPlant(V,id){
   } else if(plantTab==='scadenze'){
     T.innerHTML=upcoming.length?`<p class="small muted" style="margin-top:12px">Prossimi 4 mesi per questa pianta (i trattamenti del giardino sono inclusi).</p>${upcoming.map(t=>taskCard(t)).join('')}`:`<div class="card empty">${ic('check')}<p>Nessuna scadenza nei prossimi mesi.</p></div>`;
     bindTaskActions(T,upcoming);
+  } else if(plantTab==='saltati'){
+    const sk=groupTasks(buildTasks(addDays(td,-365),addDays(td,365)).filter(t=>t.plantIds.includes(id)&&S.done[t.id]?.status==='skip')).sort((a,b)=>b.date.localeCompare(a.date));
+    T.innerHTML=sk.length?`<p class="small muted" style="margin-top:12px">Scadenze che hai saltato. Seleziona quelle da riportare in Cure (“Ripristina”) oppure da cancellare dall’elenco (“Elimina”).</p>${sk.map((t,i)=>`<label class="card row" style="gap:12px;margin-top:8px;cursor:pointer"><input type="checkbox" data-sk="${i}" style="width:22px;height:22px;flex:none"><span class="grow"><b>${esc(t.title)}</b><br><span class="small muted">${esc(t.until?MESI[parse(t.date).getMonth()]+' '+parse(t.date).getFullYear():fmtDate(t.date,{year:true}))}${t.detail?' · '+esc(t.detail):''}</span></span></label>`).join('')}<button type="button" class="btn primary block" id="skRes" style="margin-top:12px" disabled>${ic('repeat','sm')} Ripristina selezionati</button><button type="button" class="btn danger block" id="skDel" style="margin-top:8px" disabled>${ic('trash','sm')} Elimina selezionati</button>`
+      :`<div class="card empty" style="margin-top:12px">${ic('check')}<p>Nessuna scadenza saltata.</p></div>`;
+    const bt=$('#skRes',T),bd=$('#skDel',T);
+    if(bt){const upd=()=>{const n=$$('[data-sk]:checked',T).length;bt.disabled=bd.disabled=!n;bt.innerHTML=ic('repeat','sm')+' Ripristina selezionati'+(n?` (${n})`:'');bd.innerHTML=ic('trash','sm')+' Elimina selezionati'+(n?` (${n})`:'')};
+      bd.onclick=async()=>{const sel=$$('[data-sk]:checked',T).map(c=>sk[+c.dataset.sk]);if(!sel.length)return;if(!(await askConfirm({title:sel.length===1?'Eliminare questa scadenza saltata?':`Eliminare ${sel.length} scadenze saltate?`,detail:'Spariscono dall’elenco e non tornano in Cure.',ok:'Elimina'})))return;for(const t of sel)for(const x of t.ids)await DB.set('done',x,{status:'del',at:today()});toast(sel.length===1?'Eliminata':sel.length+' eliminate');vPlant(V,id)};
+      $$('[data-sk]',T).forEach(c=>c.onchange=upd);
+      bt.onclick=async()=>{const sel=$$('[data-sk]:checked',T).map(c=>sk[+c.dataset.sk]);for(const t of sel)for(const x of t.ids)await DB.del('done',x);toast(sel.length===1?'Ripristinato':sel.length+' ripristinati');vPlant(V,id)}}
   } else {
     const plan=concimePlan(p);
     T.innerHTML=`<div class="card" style="margin-top:12px"><dl class="kv">
