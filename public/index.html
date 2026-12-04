@@ -2081,7 +2081,7 @@ let rt=0;function scheduleRender(){clearTimeout(rt);rt=setTimeout(()=>{if(!docum
 
 /* ================== MENU LATERALE (come Fornelli) ================== */
 function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(e)e.textContent=fb?(S.user&&S.user.email||''):'';const s=$('#sideSync');if(s)s.textContent=fb?(navigator.onLine?'Firebase · attiva':'Offline · le modifiche partono con la rete'):'Solo su questo dispositivo';
- const box=$('#sideSyncBox');if(box){const dbx=dbxConnesso(),gd=gdConnesso(),cloud=dbx||gd;box.hidden=!fb&&!cloud;$('#sideSyncRow').hidden=!box.hidden;
+ const box=$('#sideSyncBox');if(box){const dbx=dbxConnesso(),gd=gdConnesso(),cloud=dbx||gd;box.hidden=false;
    $('#sideSyncNome').textContent=dbx?'Dropbox':gd?'Google Drive':'Firebase';
    $('#sideSyncMail').textContent=dbx?(localStorage.getItem(LS_DBX_MAIL)||''):gd?(localStorage.getItem(LS_GD_MAIL)||''):(S.user&&S.user.email||'');
    const u=Number(localStorage.getItem('shizuku_ultima_sync'))||0,f=$('#sideSyncUltima');f.hidden=!u;
@@ -2095,7 +2095,6 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
     <div class="logout-wrap" id="logoutWrap"><div class="confirm-pop" id="logoutPop" role="alertdialog" aria-label="Conferma uscita" hidden><button type="button" id="logoutOk">Esci</button></div>
      <button type="button" class="side-row" id="sideLogout" aria-haspopup="dialog" aria-expanded="false">${ic('logout')}<span>Disconnettersi<small id="sideEmail"></small></span></button></div>
     <div class="sync-box" id="sideSyncBox" hidden><p class="sync-h">Connesso a</p><div class="sync-acct"><b id="sideSyncNome">Firebase</b><small id="sideSyncMail"></small></div><button type="button" class="sync-ora" id="sideSyncOra">Sincronizza adesso</button><p class="sync-foot" id="sideSyncUltima" hidden></p></div>
-    <button type="button" class="side-row" id="sideSyncRow" data-go="sync">${ic('cloud')}<span>Sincronizzazione<small id="sideSync"></small></span></button>
    </div>
    <div class="side-card"><button type="button" class="side-row" data-go="calendario">${ic('calendar')}<span>Calendario</span></button><button type="button" class="side-row" data-go="prodotti">${ic('flask')}<span>Prodotti</span></button><button type="button" class="side-row" data-go="guida">${ic('book')}<span>Guida e schede</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="sync">${ic('save')}<span>Salvataggio e backup</span></button></div>
