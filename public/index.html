@@ -2099,7 +2099,7 @@ let rt=0;function scheduleRender(){clearTimeout(rt);rt=setTimeout(()=>{if(!docum
 
 /* ================== MENU LATERALE (come Fornelli) ================== */
 function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(e)e.textContent=fb?(S.user&&S.user.email||''):'';const s=$('#sideSync');if(s)s.textContent=fb?(navigator.onLine?'Firebase · attiva':'Offline · le modifiche partono con la rete'):'Solo su questo dispositivo';
- const box=$('#sideSyncBox');if(box){const dbx=dbxConnesso(),gd=gdConnesso(),cloud=dbx||gd;box.hidden=!cloud;$('#sideSyncRow').hidden=cloud;
+ const box=$('#sideSyncBox');if(box){const dbx=dbxConnesso(),gd=gdConnesso(),cloud=dbx||gd;box.hidden=false;
    $('#sideSyncNome').textContent=dbx?'Dropbox':gd?'Google Drive':'Firebase';
    $('#sideSyncMail').textContent=dbx?(localStorage.getItem(LS_DBX_MAIL)||''):gd?(localStorage.getItem(LS_GD_MAIL)||''):(S.user&&S.user.email||'');
    const u=Number(localStorage.getItem('shizuku_ultima_sync'))||0,f=$('#sideSyncUltima');f.hidden=!u;
@@ -2113,7 +2113,6 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
     <div class="logout-wrap" id="logoutWrap"><div class="logout-slide" id="logoutSlide"><button type="button" id="logoutOk" class="logout-ok">Esci</button><div class="logout-track">
      <button type="button" class="side-row" id="sideLogout" aria-haspopup="dialog" aria-expanded="false">${ic('logout')}<span>Disconnettersi<small id="sideEmail"></small></span></button></div></div></div>
     <div class="sync-box" id="sideSyncBox" hidden><p class="sync-h">Connesso a</p><div class="sync-acct"><b id="sideSyncNome">Firebase</b><small id="sideSyncMail"></small></div><button type="button" class="sync-ora" id="sideSyncOra">Sincronizza adesso</button><p class="sync-foot" id="sideSyncUltima" hidden></p></div>
-    <button type="button" class="side-row" id="sideSyncRow" data-go="sync">${ic('cloud')}<span>Sincronizzazione<small id="sideSync"></small></span></button>
    </div>
    <div class="side-card"><button type="button" class="side-row" data-go="calendario">${ic('calendar')}<span>Calendario</span></button><button type="button" class="side-row" data-go="prodotti">${ic('flask')}<span>Prodotti</span></button><button type="button" class="side-row" data-go="guida">${ic('book')}<span>Guida e schede</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="sync">${ic('save')}<span>Sincronizzazione e Backup</span></button></div>
@@ -2128,7 +2127,7 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
   btn.onclick=open;bg.onclick=close;$('#sideClose').onclick=close;
   $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();['calendario','prodotti','guida'].includes(b.dataset.go)?go(b.dataset.go):b.dataset.go==='set'?go('impostazioni'):b.dataset.go==='caffe'?openCaffe():openSync()});
   ml.onclick=ev=>{ev.stopPropagation();const o=!sl.classList.contains('open');sl.classList.toggle('open',o);ml.setAttribute('aria-expanded',String(o))};
-  $('#sideSyncOra').onclick=ev=>{ev.stopPropagation();nuvolaCiclo(true);};
+  $('#sideSyncOra').onclick=ev=>{ev.stopPropagation();if(dbxConnesso()||gdConnesso()) nuvolaCiclo(true); else toast('Firebase si sincronizza in tempo reale');};
   $('#logoutOk').onclick=async ev=>{ev.stopPropagation();hidePop();let ok=true;try{ok=await DB.logout()!==false}catch(_){}if(!ok)return;close();location.hash='';location.reload()};
   document.addEventListener('click',ev=>{if(sl.classList.contains('open')&&!ev.target.closest('#logoutSlide'))hidePop()});
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&isOpen()&&!document.querySelector('.cdlg-ov')){close();btn.focus()}});
