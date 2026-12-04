@@ -1164,6 +1164,11 @@ function buildTasks(from,to){
       if(r.unit==='m'){const x=parse(r.date);x.setMonth(x.getMonth()+r.every*n);d=ymd(x)} else d=addDays(r.date,step*r.every*n);
       if(r.end&&d>r.end)break; }
   }
+  // --- interventi già inseriti con data futura: compaiono come scadenze ---
+  for(const e of S.events){ if(!e.date||e.date<=today()||!inR(e.date))continue;
+    const pids=(e.plantIds||[]).filter(id=>plants.some(p=>p.id===id)); if(!pids.length)continue;
+    const det=[(e.chips||[]).join(', '),e.dose?`${e.dose} ${e.unit||''}`.trim():'',e.note].filter(Boolean).join(' · ');
+    T.push({id:'evf|'+e.id,date:e.date,kind:'promemoria',title:evType(e.type).l,detail:det,plantIds:pids,products:e.productId?[e.productId]:[],source:'Intervento programmato',evType:e.type}); }
   // --- controllo filo ---
   const wk=S.settings.wireWeeks||8;
   for(const p of plants){const on=lastEventDate(p.id,'filo');if(!on)continue;const off=lastEventDate(p.id,'filoVia');if(off&&off>=on)continue;
@@ -1682,7 +1687,7 @@ function openEventForm({plantId,fromTask,event,tipo}){
     if(t){f.taskIds=t.ids}
     const data=strip(f); Object.keys(data).forEach(k=>data[k]===undefined&&delete data[k]);
     await DB.set('events',f.id,data);
-    if(t)for(const id of t.ids)await DB.set('done',id,{status:'done',at:f.date,eventId:f.id});
+    if(t)for(const id of t.ids){ if(id.startsWith('evf|'))await DB.del('events',id.slice(4)); else await DB.set('done',id,{status:'done',at:f.date,eventId:f.id}); }
     if(photo)for(const pid of f.plantIds.slice(0,1))await savePhoto(pid,photo,evType(f.type).l,f.date,f.id);
     if(f.type==='rinvaso'){for(const pid of f.plantIds){const p=S.plants.find(x=>x.id===pid);if(p&&(!p.ultimoRinvaso||p.ultimoRinvaso<f.date))await DB.set('plants',pid,{...strip(p),ultimoRinvaso:f.date})}}
     if(t){window.__justDone=t.ids.join(',');celebrate()}
