@@ -2099,7 +2099,7 @@ let rt=0;function scheduleRender(){clearTimeout(rt);rt=setTimeout(()=>{if(!docum
 
 /* ================== MENU LATERALE (come Fornelli) ================== */
 function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(e)e.textContent=fb?(S.user&&S.user.email||''):'';const s=$('#sideSync');if(s)s.textContent=(dbxConnesso()||gdConnesso())?'Attiva':'Disattivata';
- const box=$('#sideSyncBox');if(box){const dbx=dbxConnesso(),gd=gdConnesso(),cloud=dbx||gd;box.hidden=!cloud;$('#sideSyncRow').hidden=cloud;
+ const box=$('#sideSyncBox');if(box){const dbx=dbxConnesso(),gd=gdConnesso(),cloud=dbx||gd;box.hidden=!cloud;$('#sideSyncRow').style.display=cloud?'none':'';
    $('#sideSyncNome').textContent=dbx?'Dropbox':gd?'Google Drive':'Firebase';
    $('#sideSyncMail').textContent=dbx?(localStorage.getItem(LS_DBX_MAIL)||''):gd?(localStorage.getItem(LS_GD_MAIL)||''):(S.user&&S.user.email||'');
    const u=Number(localStorage.getItem('shizuku_ultima_sync'))||0,f=$('#sideSyncUltima');f.hidden=!u;
