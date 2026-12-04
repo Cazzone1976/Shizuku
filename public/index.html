@@ -59,6 +59,11 @@ header.top.has-user{padding-bottom:30px}
 .menu .menu-logout{margin-top:4px;border-top:1.5px solid var(--border);border-radius:0 0 10px 10px}
 .menu .menu-logout svg{color:var(--danger)}
 .logout-wrap{position:relative} .logout-wrap[hidden]{display:none}
+/* Disconnettersi: il pulsante scivola a sinistra e lascia vedere «Esci» */
+.logout-slide{position:relative;overflow:hidden;border-radius:26px 26px 0 0}
+.logout-track{position:relative;z-index:1;background:var(--card);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.logout-slide.open .logout-track{transform:translateX(-110px)}
+.logout-ok{position:absolute;right:0;top:0;bottom:0;width:110px;border:0;background:#B42318;color:#fff;font:inherit;font-size:1.15rem;font-weight:600;cursor:pointer}
 .confirm-pop{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);z-index:35;padding:8px;background:var(--card);border:1.5px solid var(--border);border-radius:28px;box-shadow:0 12px 32px rgba(0,0,0,.22);animation:confirmIn .14s ease-out}
 .confirm-pop[hidden]{display:none}
 .confirm-pop::after{content:"";position:absolute;left:50%;bottom:-8px;width:14px;height:14px;background:var(--card);border-right:1.5px solid var(--border);border-bottom:1.5px solid var(--border);border-bottom-right-radius:4px;transform:translateX(-50%) rotate(45deg)}
@@ -2092,8 +2097,8 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
   sp.innerHTML=`<div class="side-head"><button type="button" class="side-back" id="sideClose" aria-label="Chiudi il menu">${ic('back')}</button></div>
    <div class="side-title"><img src="icon-192.png" alt=""><div><h2>Shizuku</h2><p>Menu</p></div></div>
    <div class="side-card has-pop">
-    <div class="logout-wrap" id="logoutWrap"><div class="confirm-pop" id="logoutPop" role="alertdialog" aria-label="Conferma uscita" hidden><button type="button" id="logoutOk">Esci</button></div>
-     <button type="button" class="side-row" id="sideLogout" aria-haspopup="dialog" aria-expanded="false">${ic('logout')}<span>Disconnettersi<small id="sideEmail"></small></span></button></div>
+    <div class="logout-wrap" id="logoutWrap"><div class="logout-slide" id="logoutSlide"><button type="button" id="logoutOk" class="logout-ok">Esci</button><div class="logout-track">
+     <button type="button" class="side-row" id="sideLogout" aria-haspopup="dialog" aria-expanded="false">${ic('logout')}<span>Disconnettersi<small id="sideEmail"></small></span></button></div></div></div>
     <div class="sync-box" id="sideSyncBox" hidden><p class="sync-h">Connesso a</p><div class="sync-acct"><b id="sideSyncNome">Firebase</b><small id="sideSyncMail"></small></div><button type="button" class="sync-ora" id="sideSyncOra">Sincronizza adesso</button><p class="sync-foot" id="sideSyncUltima" hidden></p></div>
    </div>
    <div class="side-card"><button type="button" class="side-row" data-go="calendario">${ic('calendar')}<span>Calendario</span></button><button type="button" class="side-row" data-go="prodotti">${ic('flask')}<span>Prodotti</span></button><button type="button" class="side-row" data-go="guida">${ic('book')}<span>Guida e schede</span></button></div>
@@ -2101,17 +2106,17 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
    <div class="side-card"><button type="button" class="side-row" data-go="set">${ic('gear')}<span>Impostazioni</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="caffe">${ic('coffee')}<span>Offrimi un caffè<small>Sostieni l'app con una donazione</small></span></button></div>
    <p class="side-version" data-version>${esc($('#versione').textContent)}</p>`;
-  const pop=$('#logoutPop'),ml=$('#sideLogout');
-  const hidePop=()=>{pop.hidden=true;ml.setAttribute('aria-expanded','false')};
+  const sl=$('#logoutSlide'),ml=$('#sideLogout');
+  const hidePop=()=>{sl.classList.remove('open');ml.setAttribute('aria-expanded','false')};
   const isOpen=()=>sp.classList.contains('open');
   const open=()=>{updSide();sp.classList.add('open');bg.classList.add('on');sp.setAttribute('aria-hidden','false');btn.setAttribute('aria-expanded','true');setTimeout(()=>$('#sideClose').focus({preventScroll:true}),60)};
   const close=()=>{hidePop();sp.classList.remove('open');bg.classList.remove('on');sp.setAttribute('aria-hidden','true');btn.setAttribute('aria-expanded','false')};
   btn.onclick=open;bg.onclick=close;$('#sideClose').onclick=close;
   $$('[data-go]',sp).forEach(b=>b.onclick=()=>{close();['calendario','prodotti','guida'].includes(b.dataset.go)?go(b.dataset.go):b.dataset.go==='set'?go('impostazioni'):b.dataset.go==='caffe'?openCaffe():openSync()});
-  ml.onclick=ev=>{ev.stopPropagation();const o=pop.hidden;pop.hidden=!o;ml.setAttribute('aria-expanded',String(o));if(o)$('#logoutOk').focus()};
+  ml.onclick=ev=>{ev.stopPropagation();const o=!sl.classList.contains('open');sl.classList.toggle('open',o);ml.setAttribute('aria-expanded',String(o))};
   $('#sideSyncOra').onclick=ev=>{ev.stopPropagation();if(dbxConnesso()||gdConnesso()) nuvolaCiclo(true); else toast('Firebase si sincronizza in tempo reale');};
   $('#logoutOk').onclick=async ev=>{ev.stopPropagation();hidePop();let ok=true;try{ok=await DB.logout()!==false}catch(_){}if(!ok)return;close();location.hash='';location.reload()};
-  document.addEventListener('click',ev=>{if(!pop.hidden&&!ev.target.closest('#logoutPop'))hidePop()});
+  document.addEventListener('click',ev=>{if(sl.classList.contains('open')&&!ev.target.closest('#logoutSlide'))hidePop()});
   document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&isOpen()&&!document.querySelector('.cdlg-ov')){close();btn.focus()}});
   addEventListener('online',updSide);addEventListener('offline',updSide);
   // Scorrimento: dal bordo sinistro apre il menu, verso sinistra lo chiude
