@@ -843,11 +843,6 @@ const CAL_AGRO = [
   [10,1,'aliette','Prevenzione'],[10,1,'enovit','Prevenzione'],[10,8,'cupravit','Prevenzione'],[10,15,'kestrel','Prevenzione'],[10,15,'topas','Prevenzione'],
   [11,1,'aliette','Prevenzione'],[11,1,'cupravit','Prevenzione'],
 ];
-const _calC=[null,null],_calA=[null,null];
-const calFrom=(o,orig,cache)=>{if(!Array.isArray(o))return orig;if(cache[0]!==o)cache[0]=o,cache[1]=o.map(x=>[x.m,x.d,x.c,x.n||'']);return cache[1]};
-const calConcime=()=>calFrom(S.settings&&S.settings.calConcime,CAL_CONCIME,_calC);
-const calAgro=()=>calFrom(S.settings&&S.settings.calAgro,CAL_AGRO,_calA);
-
 /* Lettere "Disinfezione" delle schede specie → tipo di trattamento e prodotti dell'utente */
 const DISINF = {
   Z:{nome:'Zolfo in polvere', prodotti:[]},
@@ -1083,6 +1078,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const fmtNum=n=>String(n).replace('.',',');
 const spec=id=>SPECIE.find(s=>s.id===id);
 const prod=id=>AGRO.find(p=>p.id===id)||CONCIMI.find(c=>c.id===id);
+const _calC=[null,null],_calA=[null,null];
+const calFrom=(o,orig,cache)=>{if(!Array.isArray(o))return orig;if(cache[0]!==o)cache[0]=o,cache[1]=o.map(x=>[x.m,x.d,x.c,x.n||'']);return cache[1]};
+const calConcime=()=>calFrom(S.settings&&S.settings.calConcime,CAL_CONCIME,_calC);
+const calAgro=()=>calFrom(S.settings&&S.settings.calAgro,CAL_AGRO,_calA);
 const tipiCustom=()=>{try{return (S.settings&&S.settings.tipiCustom)||[]}catch(_){return []}};
 const evType=v=>EVENTI.find(e=>e.v===v)||tipiCustom().map(c=>({v:c.v,l:c.l,icon:c.icon,kind:c.kind||'lavoro',chips:[],custom:true})).find(e=>e.v===v)||EVENTI[EVENTI.length-1];
 const monthsLabel=a=>{if(!a||!a.length)return '—';const s=[...a].sort((x,y)=>x-y);const runs=[];let st=s[0],pr=s[0];for(const m of s.slice(1)){if(m===pr+1){pr=m;continue}runs.push([st,pr]);st=pr=m}runs.push([st,pr]);return runs.map(([a,b])=>a===b?MESI[a-1].toLowerCase():`${MESI[a-1].toLowerCase()}–${MESI[b-1].toLowerCase()}`).join(', ')};
