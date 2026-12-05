@@ -645,7 +645,7 @@ header.top.compact h1{font-size:17px;line-height:22px;font-weight:600;letter-spa
 .sheet.picker{box-shadow:0 -10px 40px rgba(0,0,0,.25),0 40px 0 0 var(--card)}
 .sheet.closing{transition:transform .26s cubic-bezier(.4,0,1,1)}
 /* selettori: fluttuano in alto, non incollati al fondo */
-.sheet.picker,.sheet.picker.closing{bottom:16vh;border-radius:22px;max-height:72vh;overflow:auto;transform:translateY(24px);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.sheet.picker,.sheet.picker.closing{top:calc(6vh + env(safe-area-inset-top,0px));bottom:auto;border-radius:22px;max-height:calc(100vh - 6vh - 24px);overflow:auto;transform:translateY(24px);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s;box-shadow:0 12px 40px rgba(0,0,0,.28)}
 .sheet.picker.show{transform:none;opacity:1}
 .sheet.picker.closing{transition:transform .2s,opacity .16s}
 .sheet.picker .wheels{padding-bottom:16px;height:calc(var(--wheel-item) * 5 + 28px)}
@@ -1379,14 +1379,16 @@ function pickDate(title,value,onDone,{allowNone=false}={}){
   if(allowNone){const b=$('[data-none]');b&&b.addEventListener('click',()=>{b.closest('.sheet').previousElementSibling?.click();onDone(null)})}
 }
 /* selettore data a calendario */
-function pickDateCal(title,value,onDone){
-  const v=value||today();let [Y,M]=v.split('-').map(Number);const sel=v;
+function pickDateCal(title,value,onDone,{allowNone=false}={}){
+  const v=value||today();let [Y,M]=v.split('-').map(Number);const sel=value||'';
   const s=sheet({title,picker:true});
   const draw=()=>{
     const first=new Date(Y,M-1,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));const from=ymd(start),cm=Y+'-'+pad(M);
     let cells='';for(let i=0;i<42;i++){const d=addDays(from,i);cells+=`<button type="button" data-d="${d}" class="${d.slice(0,7)!==cm?'out':''} ${d===today()?'today':''}" aria-selected="${d===sel}" aria-label="${fmtDate(d,{wd:true,year:true})}"><span class="dn">${parse(d).getDate()}</span></button>`}
-    s.el.innerHTML=`<div class="sh-head"><button class="linkbtn" data-cancel style="font-weight:500">Annulla</button><h2 class="grow">${esc(title)}</h2><button class="linkbtn" data-oggi>Oggi</button></div><div class="pcal"><div class="cal-head"><button type="button" class="iconbtn" data-pm aria-label="Mese precedente">${ic('back')}</button><h2>${MESI[M-1]} ${Y}</h2><button type="button" class="iconbtn" data-nm aria-label="Mese successivo">${ic('chev')}</button></div><div class="cal">${['L','M','M','G','V','S','D'].map(x=>`<div class="dow" aria-hidden="true">${x}</div>`).join('')}${cells}</div></div>`;
+    s.el.innerHTML=`<div class="sh-head"><button class="linkbtn" data-cancel style="font-weight:500">Annulla</button><h2 class="grow">${esc(title)}</h2><button class="linkbtn" data-oggi>Oggi</button></div><div class="pcal"><div class="cal-head"><button type="button" class="iconbtn" data-py aria-label="Anno precedente">«</button><button type="button" class="iconbtn" data-pm aria-label="Mese precedente">${ic('back')}</button><h2>${MESI[M-1]} ${Y}</h2><button type="button" class="iconbtn" data-nm aria-label="Mese successivo">${ic('chev')}</button><button type="button" class="iconbtn" data-ny aria-label="Anno successivo">»</button></div><div class="cal">${['L','M','M','G','V','S','D'].map(x=>`<div class="dow" aria-hidden="true">${x}</div>`).join('')}${cells}</div>${allowNone?'<button type="button" class="btn sm block" data-none style="margin-top:10px">Non so / nessuna data</button>':''}</div>`;
     $('[data-cancel]',s.el).onclick=s.close;
+    $('[data-none]',s.el)&&($('[data-none]',s.el).onclick=()=>{s.close();onDone(null)});
+    $('[data-py]',s.el).onclick=()=>{Y--;draw()};$('[data-ny]',s.el).onclick=()=>{Y++;draw()};
     $('[data-oggi]',s.el).onclick=()=>{s.close();onDone(today())};
     $('[data-pm]',s.el).onclick=()=>{const d=new Date(Y,M-2,1);Y=d.getFullYear();M=d.getMonth()+1;draw()};
     $('[data-nm]',s.el).onclick=()=>{const d=new Date(Y,M,1);Y=d.getFullYear();M=d.getMonth()+1;draw()};
@@ -1612,15 +1614,17 @@ function wiresCard(p){
 
 function openMeasureForm(p){
   const body=document.createElement('div');
-  body.innerHTML='<label class="field"><span class="lab">Data della misura</span><input class="input" id="mData" type="date" value="'+today()+'"></label>'+
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span class="lab">Altezza (cm)</span><input class="input" id="mAlt" type="number" inputmode="decimal" min="0" step="0.1"></label><label class="field"><span class="lab">Larghezza (cm)</span><input class="input" id="mLarg" type="number" inputmode="decimal" min="0" step="0.1"></label></div>';
+  let mDate=today();
+  const mF=pickField('Data della misura',{display:fmtDate(mDate,{year:true,wd:true}),onTap:()=>pickDateCal('Data della misura',mDate,v=>{mDate=v;mF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}))})});
+  body.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span class="lab">Altezza (cm)</span><input class="input" id="mAlt" type="number" inputmode="decimal" min="0" step="0.1"></label><label class="field"><span class="lab">Larghezza (cm)</span><input class="input" id="mLarg" type="number" inputmode="decimal" min="0" step="0.1"></label></div>';
+  body.prepend(mF);
   const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';
   foot.innerHTML='<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>'+ic('check','sm')+' Salva</button>';
   const s=sheet({title:'Nuova misura',body,foot});
   $('[data-c]',foot).onclick=s.close;
   $('[data-s]',foot).onclick=async()=>{
     const num=q=>{const v=$(q,body).value.trim();return v===''||isNaN(+v)?undefined:+v};
-    const data=$('#mData',body).value; const alt=num('#mAlt'); const larg=num('#mLarg');
+    const data=mDate; const alt=num('#mAlt'); const larg=num('#mLarg');
     if(!data){toast('Scegli la data');return}
     if(alt===undefined&&larg===undefined){toast('Inserisci almeno una misura');return}
     const misure=[...(p.misure||[]),pulisci({id:uid(),date:data,altezza:alt,larghezza:larg})].sort((a,b)=>a.date.localeCompare(b.date));
@@ -1639,8 +1643,11 @@ function openWireForm(p,wire){
   const body=document.createElement('div');
   body.innerHTML='<label class="field"><span class="lab">Tipo di filo</span><select class="input" id="wTipo">'+opts(FILI_TIPI,f.tipo)+'</select></label>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span class="lab">Spessore</span><select class="input" id="wSpess">'+opts(FILI_SPESSORI,f.spessore)+'</select></label><label class="field"><span class="lab">Posizione</span><input class="input" id="wPos" value="'+esc(f.posizione||'')+'" placeholder="es. tronco, rami primari"></label></div>'+
-    '<label class="field"><span class="lab">Data di applicazione</span><input class="input" id="wApp" type="date" value="'+esc(f.dataApp)+'"></label>'+
-    '<label class="field"><span class="lab">Rimozione prevista</span><input class="input" id="wRim" type="date" value="'+esc(f.dataRim||'')+'"></label>';
+    '';
+  const dTxt=v=>v?fmtDate(v,{year:true,wd:true}):'';
+  const appF=pickField('Data di applicazione',{display:dTxt(f.dataApp),onTap:()=>pickDateCal('Data di applicazione',f.dataApp,v=>{f.dataApp=v;appF.querySelector('button').setVal(dTxt(v))})});
+  const rimF=pickField('Rimozione prevista',{display:dTxt(f.dataRim),onTap:()=>pickDateCal('Rimozione prevista',f.dataRim||f.dataApp,v=>{f.dataRim=v;rimF.querySelector('button').setVal(dTxt(v))})});
+  body.append(appF,rimF);
   const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';
   foot.innerHTML=(ed?'<button class="btn danger" data-d aria-label="Elimina filo">'+ic('trash','sm')+'</button>':'')+'<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>'+ic('check','sm')+' Salva</button>';
   const s=sheet({title:ed?'Modifica filo':'Nuovo filo',body,foot});
@@ -1648,7 +1655,7 @@ function openWireForm(p,wire){
   $('[data-c]',foot).onclick=s.close;
   if(ed)$('[data-d]',foot).onclick=()=>salva((p.fili||[]).filter(x=>x.id!==f.id),'Filo eliminato');
   $('[data-s]',foot).onclick=async()=>{
-    const app=$('#wApp',body).value, rim=$('#wRim',body).value, sp=$('#wSpess',body).value;
+    const app=f.dataApp, rim=f.dataRim, sp=$('#wSpess',body).value;
     if(!app||!rim){toast('Inserisci le due date');return}
     if(rim<app){toast('La rimozione deve essere dopo l’applicazione');return}
     const w=pulisci({id:f.id,tipo:$('#wTipo',body).value,spessore:sp?+sp:undefined,posizione:$('#wPos',body).value.trim(),dataApp:app,dataRim:rim});
@@ -1762,7 +1769,7 @@ function openPlantForm(p){
   const spF=pickField('Specie',{display:spLabel(),onTap:()=>wheelPicker({title:'Specie',cols:[{values:specVals,value:f.speciesId,left:true}],onDone:([v])=>{f.speciesId=v;spF.querySelector('button').setVal(spLabel());renderAlt()}})});
   const opt=(lab,key,vals,help)=>{const w=pickField(lab,{display:vals.find(x=>x.v===f[key])?.l,onTap:()=>wheelPicker({title:lab,cols:[{values:vals,value:f[key],left:vals.some(v=>v.l.length>14)}],onDone:([v])=>{f[key]=v;w.querySelector('button').setVal(vals.find(x=>x.v===v)?.l)}})});if(help)w.insertAdjacentHTML('beforeend',`<div class="help">${help}</div>`);return w};
   const years=[];const ty=new Date().getFullYear();for(let y=ty;y>=ty-60;y--)years.push({v:y,l:String(y)});
-  const rinF=pickField('Ultimo rinvaso',{display:f.ultimoRinvaso?fmtDate(f.ultimoRinvaso,{year:true}):'',placeholder:'Non so',onTap:()=>pickDate('Ultimo rinvaso',f.ultimoRinvaso,v=>{f.ultimoRinvaso=v;rinF.querySelector('button').setVal(v?fmtDate(v,{year:true}):'')},{allowNone:true})});
+  const rinF=pickField('Ultimo rinvaso',{display:f.ultimoRinvaso?fmtDate(f.ultimoRinvaso,{year:true}):'',placeholder:'Non so',onTap:()=>pickDateCal('Ultimo rinvaso',f.ultimoRinvaso,v=>{f.ultimoRinvaso=v;rinF.querySelector('button').setVal(v?fmtDate(v,{year:true}):'')},{allowNone:true})});
   body.append(spF,altBox,opt('Stadio','stadio',STADI,'Decide il concime della tabella: formazione → Mix 1, intermedia → Mix 2, mantenimento → Mix 3.'),opt('Piano di concimazione','piano',PIANI),opt('Ottenuto da','origine',ORIGINI),opt('Anno di inizio lavorazione','anno',years),opt('Stile','stile',STILI),rinF);
   const more=document.createElement('div');more.innerHTML=`<label class="field"><span class="lab">Posizione in giardino</span><input class="input" id="fPos" value="${esc(f.posizione||'')}" placeholder="es. bancale sud, mezz'ombra"></label>
    <label class="field"><span class="lab">Vaso</span><input class="input" id="fVaso" value="${esc(f.vaso||'')}" placeholder="es. Tokoname ovale 30 cm, non smaltato"></label>
