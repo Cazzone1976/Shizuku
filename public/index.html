@@ -110,6 +110,7 @@ nav.tabs .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--
 .far-row{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden}
 .far-row:last-child{border-bottom:0}
 .far-row[data-fp]{cursor:pointer}
+.far-row .tag.orig{font-size:.65rem;padding:1px 5px}
 .mgrid.edit td:not(.lbl){cursor:pointer}
 .mgrid.edit th.lbl-h{min-width:56px}
 .tag.orig svg.i{width:13px;height:13px}
@@ -648,13 +649,13 @@ header.top.compact h1{font-size:17px;line-height:22px;font-weight:600;letter-spa
 .sheet.picker,.sheet.picker.closing{top:calc(6vh + env(safe-area-inset-top,0px));bottom:auto;border-radius:22px;max-height:calc(100vh - 6vh - 24px);overflow:auto;transform:translateY(24px);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s;box-shadow:0 12px 40px rgba(0,0,0,.28)}
 .sheet.picker.show{transform:none;opacity:1}
 .sheet.picker.closing{transition:transform .2s,opacity .16s}
-.sheet.picker .wheels{padding-bottom:16px;height:calc(var(--wheel-item) * 5 + 28px)}
-.pl-list{overflow:auto;max-height:52vh;padding:4px 8px 12px;-webkit-overflow-scrolling:touch}
+.sheet.picker .wheels{padding-bottom:16px;height:calc(var(--wheel-item) * 7 + 28px)}
+.pl-list{overflow:auto;max-height:70vh;padding:4px 8px 12px;-webkit-overflow-scrolling:touch}
 .pl-sp{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:12px 10px 4px}
 .pl-row{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px;min-height:44px;border-radius:12px;font-size:1rem;text-align:left;color:inherit;cursor:pointer}
 .pl-row[aria-pressed="true"]{background:var(--soft);font-weight:700}
 .pl-row .ck{margin-left:auto;color:var(--primary);visibility:hidden}.pl-row[aria-pressed="true"] .ck{visibility:visible}
-.pcal{padding:8px 12px 14px}
+.pcal{padding:8px 12px 14px;max-height:72vh;overflow:auto}
 .sheet .grab{width:44px;height:5px;background:color-mix(in srgb,var(--muted) 45%,transparent);margin:8px auto 2px}
 .sheet .grab,.sheet .sh-head{touch-action:none;cursor:grab}
 
@@ -1101,7 +1102,7 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show'
 /* ================== ARCHIVIO (Firebase o locale) ================== */
 const COLS=['plants','events','reminders','done','photos'];
 const S={user:null,plants:[],events:[],reminders:[],done:{},settings:{},photos:{},ready:false,mode:'local'};
-const DEF_SETTINGS={notifyHour:8,gardenCal:true,concimeCal:true,speciesTreat:true,speciesWork:true,wireWeeks:8,zona:'centro',notified:{}};
+const DEF_SETTINGS={notifyHour:8,gardenCal:true,concimeCal:true,speciesTreat:true,speciesWork:true,spOrdineTipo:false,wireWeeks:8,zona:'centro',notified:{}};
 let DB;
 
 const cfgOk=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FIREBASE_CONFIG.apiKey!=='INCOLLA_QUI'&&window.FIREBASE_CONFIG.projectId);
@@ -1496,7 +1497,7 @@ function compactSec(title,list){
   const dt=t=>t.until?MESI[parse(t.date).getMonth()].slice(0,3)+' '+String(parse(t.date).getFullYear()).slice(2):fmtDate(t.date,{short:true});
   if(!g.length)return `<p class="muted small" style="margin:10px 2px">Nessun intervento in questo periodo.</p>`;
   return `<div class="sec-title" style="margin-top:14px">${title}<span class="count">${g.length}</span></div><div class="card far-list">${g.map(t=>{const n=nm(t.plantIds),one=t.plantIds.length===1?t.plantIds[0]:'';
-    return `<div class="far-row k-${t.kind}"${one?` data-fp="${one}" role="button" tabindex="0"`:''}><span class="far-ic" aria-hidden="true">${ic(taskIcon(t),'sm')}</span><span class="far-d">${esc(dt(t))}</span><span class="far-t">${esc(t.title)}</span><span class="far-o ${taskAuto(t)?'':'man'}" role="img" aria-label="${taskAuto(t)?'Automatico':'Manuale'}">${ic(taskAuto(t)?'gear':'edit','sm')}</span><span class="far-p">${t.garden?'Giardino':esc(n.slice(0,2).join(', ')+(n.length>2?' +'+(n.length-2):''))}</span></div>`}).join('')}</div>`}
+    return `<div class="far-row k-${t.kind}"${one?` data-fp="${one}" role="button" tabindex="0"`:''}><span class="far-ic" aria-hidden="true">${ic(taskIcon(t),'sm')}</span><span class="far-d">${esc(dt(t))}</span><span class="far-t">${esc(t.title)}</span>${origTag(taskAuto(t))}<span class="far-p">${t.garden?'Giardino':esc(n.slice(0,2).join(', ')+(n.length>2?' +'+(n.length-2):''))}</span></div>`}).join('')}</div>`}
 function vOggi(V){
   setHeader('Oggi',{acts:gearBtn()});bindGear();
   const ag=agenda(farN>30?farN:0); const d=new Date();
@@ -1761,12 +1762,24 @@ function openPlantForm(p){
   const isNew=!p; const f=p?{...p}:{id:uid(),nome:'',speciesId:'',stadio:'formazione',piano:'auto',seguiScheda:true,created:new Date().toISOString()};
   const body=document.createElement('div');
   body.innerHTML=`<label class="field"><span class="lab">Nome</span><input class="input" id="fNome" required placeholder="es. Ginepro del bancale sud" value="${esc(f.nome)}" autocomplete="off"></label>`;
-  const specVals=[{v:'',l:'— scegli —'},...SPECIE.map(s=>({v:s.id,l:s.nome})),{v:'altra',l:'Altra specie…'}];
+  const spByTipo=()=>S.settings&&S.settings.spOrdineTipo===true;
+  const buildSpecVals=()=>{
+    if(!spByTipo())return [{v:'',l:'— scegli —'},...SPECIE.map(s=>({v:s.id,l:s.nome})),{v:'altra',l:'Altra specie…'}];
+    const groups=[['sempreverde','🌲 Sempreverdi'],['deciduo','🍂 Decidue']];
+    const vals=[{v:'',l:'— scegli —'}];
+    for(const [tipo,titolo] of groups){
+      const sp=SPECIE.filter(s=>s.tipo===tipo);
+      if(sp.length){vals.push({v:'__h_'+tipo,l:'── '+titolo+' ──',disabled:true});sp.forEach(s=>vals.push({v:s.id,l:s.nome}))}
+    }
+    vals.push({v:'altra',l:'Altra specie…'});
+    return vals;
+  };
+  const specVals=buildSpecVals();
   const spLabel=()=>f.speciesId==='altra'?'Altra specie':(spec(f.speciesId)?.nome||'');
   const altBox=document.createElement('div');
   const renderAlt=()=>{altBox.innerHTML='';if(f.speciesId!=='altra')return;altBox.innerHTML=`<label class="field"><span class="lab">Nome della specie</span><input class="input" id="fAlt" value="${esc(f.speciesAltra||'')}" placeholder="es. Mirto"></label>`;$('#fAlt',altBox).oninput=e=>f.speciesAltra=e.target.value;
     const tf=pickField('Tipo di pianta',{display:TIPI_ALTRA.find(x=>x.v===f.tipoAltra)?.l,onTap:()=>wheelPicker({title:'Tipo di pianta',cols:[{values:TIPI_ALTRA,value:f.tipoAltra}],onDone:([v])=>{f.tipoAltra=v;tf.querySelector('button').setVal(TIPI_ALTRA.find(x=>x.v===v)?.l)}})});altBox.append(tf)};
-  const spF=pickField('Specie',{display:spLabel(),onTap:()=>wheelPicker({title:'Specie',cols:[{values:specVals,value:f.speciesId,left:true}],onDone:([v])=>{f.speciesId=v;spF.querySelector('button').setVal(spLabel());renderAlt()}})});
+  const spF=pickField('Specie',{display:spLabel(),onTap:()=>wheelPicker({title:'Specie',cols:[{values:buildSpecVals().filter(x=>!x.disabled),value:f.speciesId,left:true}],onDone:([v])=>{f.speciesId=v;spF.querySelector('button').setVal(spLabel());renderAlt()}})});
   const opt=(lab,key,vals,help)=>{const w=pickField(lab,{display:vals.find(x=>x.v===f[key])?.l,onTap:()=>wheelPicker({title:lab,cols:[{values:vals,value:f[key],left:vals.some(v=>v.l.length>14)}],onDone:([v])=>{f[key]=v;w.querySelector('button').setVal(vals.find(x=>x.v===v)?.l)}})});if(help)w.insertAdjacentHTML('beforeend',`<div class="help">${help}</div>`);return w};
   const years=[];const ty=new Date().getFullYear();for(let y=ty;y>=ty-60;y--)years.push({v:y,l:String(y)});
   const rinF=pickField('Ultimo rinvaso',{display:f.ultimoRinvaso?fmtDate(f.ultimoRinvaso,{year:true}):'',placeholder:'Non so',onTap:()=>pickDateCal('Ultimo rinvaso',f.ultimoRinvaso,v=>{f.ultimoRinvaso=v;rinF.querySelector('button').setVal(v?fmtDate(v,{year:true}):'')},{allowNone:true})});
@@ -2227,6 +2240,7 @@ function vSettings(V){
     <button type="button" class="fs-row fs-action" id="sTipi"><span>Tipi di intervento personalizzati</span><span class="fs-val">${tipiCustom().length?tipiCustom().length+' ›':'Nessuno ›'}</span></button>
     <div class="fs-row"><span>Tema</span><div class="seg3" role="group" aria-label="Tema">${[['light','Chiaro','sun'],['dark','Scuro','moon'],['auto','Auto','sunmoon']].map(([v,l,i])=>`<button type="button" data-tema="${v}" aria-pressed="${tema===v}">${ic(i)}${l}</button>`).join('')}</div></div>
     <button type="button" class="fs-row fs-action" id="sReset"><span>Ripristina predefiniti</span></button>
+    <label class="fs-row"><span>Ordina specie per tipo<small>Sempreverdi e decidue in gruppi separati.</small></span>${sw('sSpOrd',st.spOrdineTipo===true)}</label>
    </div>
    <p class="fs-note">Colori e tema valgono solo su questo dispositivo.</p>
    <p class="fs-h">Promemoria</p>
@@ -2254,6 +2268,7 @@ function vSettings(V){
   $('#sHour').onclick=()=>wheelPicker({title:'Ora dell\'avviso',cols:[{values:hrs,value:st.notifyHour??8}],onDone:([v])=>DB.setSettings({notifyHour:v})});
   const wk=Array.from({length:20},(_,i)=>({v:i+2,l:`${i+2} settimane`}));
   $('#sWire').onclick=()=>wheelPicker({title:'Controllo del filo',cols:[{values:wk,value:st.wireWeeks||8}],onDone:([v])=>DB.setSettings({wireWeeks:v})});
+  $('#sSpOrd').onchange=e=>DB.setSettings({spOrdineTipo:e.target.checked});
   $('#sGarden').onchange=e=>DB.setSettings({gardenCal:e.target.checked});$('#sConc').onchange=e=>DB.setSettings({concimeCal:e.target.checked});$('#sTreat').onchange=e=>DB.setSettings({speciesTreat:e.target.checked});$('#sWork').onchange=e=>DB.setSettings({speciesWork:e.target.checked});
   $('#sCol').onclick=openColore;$('#sKC').onclick=openKC;$('#sTabC').onclick=()=>go('tabelle','concime');$('#sTabA').onclick=()=>go('tabelle','agro');$('#sTipi').onclick=openTipi;
   $$('[data-tema]',V).forEach(b=>b.onclick=()=>{setTheme(b.dataset.tema);$$('[data-tema]',V).forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
