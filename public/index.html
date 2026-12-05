@@ -110,6 +110,25 @@ nav.tabs .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--
 .far-row{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden}
 .far-row:last-child{border-bottom:0}
 .far-row[data-fp]{cursor:pointer}
+.mgrid.edit td:not(.lbl){cursor:pointer}
+.mgrid.edit th.lbl-h{min-width:56px}
+.tag.orig svg.i{width:13px;height:13px}
+.tag.orig.man{background:color-mix(in srgb,var(--primary) 16%,transparent);color:var(--primary)}
+.far-o{flex:none;display:inline-grid;color:var(--muted)}.far-o.man{color:var(--primary)}
+.far-o svg.i{width:15px;height:15px}
+.ic-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.ic-grid button{aspect-ratio:1;border-radius:12px;border:2px solid transparent;background:var(--soft);color:var(--fg);display:grid;place-items:center;cursor:pointer;padding:0}
+.ic-grid button svg.i{width:24px;height:24px}
+.ic-grid button[aria-pressed="true"]{border-color:var(--primary);color:var(--primary);background:var(--card)}
+.kc-sec{padding:12px 4px 6px}.kc-sec>b{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.kc-sw{display:flex;flex-wrap:wrap;gap:10px}
+.kc-sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer;box-shadow:inset 0 0 0 2px var(--card)}
+.kc-sw button[aria-pressed="true"]{border-color:var(--fg)}
+.far-row{align-items:center}
+.far-ic{flex:none;display:inline-grid;place-items:center;color:var(--kc)}
+.far-ctl{margin-top:10px}
+.far-ctl .fs-row{padding:12px 4px;min-height:52px}
+.far-ctl .seg{margin:4px 0 2px}
 .far-d{flex:none;min-width:62px;font-weight:700;font-size:.85rem;color:var(--primary)}
 .far-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .far-p{flex:0 1 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.82rem;color:var(--muted);text-align:right}
@@ -824,6 +843,11 @@ const CAL_AGRO = [
   [10,1,'aliette','Prevenzione'],[10,1,'enovit','Prevenzione'],[10,8,'cupravit','Prevenzione'],[10,15,'kestrel','Prevenzione'],[10,15,'topas','Prevenzione'],
   [11,1,'aliette','Prevenzione'],[11,1,'cupravit','Prevenzione'],
 ];
+const _calC=[null,null],_calA=[null,null];
+const calFrom=(o,orig,cache)=>{if(!Array.isArray(o))return orig;if(cache[0]!==o)cache[0]=o,cache[1]=o.map(x=>[x.m,x.d,x.c,x.n||'']);return cache[1]};
+const calConcime=()=>calFrom(S.settings&&S.settings.calConcime,CAL_CONCIME,_calC);
+const calAgro=()=>calFrom(S.settings&&S.settings.calAgro,CAL_AGRO,_calA);
+
 /* Lettere "Disinfezione" delle schede specie → tipo di trattamento e prodotti dell'utente */
 const DISINF = {
   Z:{nome:'Zolfo in polvere', prodotti:[]},
@@ -983,9 +1007,17 @@ const mqDark=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):{match
 function applyTheme(){const t=lsGet(LS_TEMA,'auto');const d=t==='dark'||(t==='auto'&&mqDark.matches);document.documentElement.classList.toggle('dark',d);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?'#0f1712':'#f3f6f1'}
 function colIdx(){const i=+lsGet(LS_COL,0);return COLORI_APP[i]?i:0}
 function applyColore(){const c=COLORI_APP[colIdx()];const r=document.documentElement.style;if(c.hex)r.setProperty('--tint',c.hex);else r.removeProperty('--tint')}
+const LS_KC='bonsai.kcolori';
+const KC_KINDS=[['lavoro','Lavoro'],['concime','Concime'],['trattamento','Trattamento'],['promemoria','Promemoria'],['controllo','Controllo']];
+const KC_DEF={lavoro:['#2f6f4a','#8fd9a8'],concime:['#8a5a00','#f3c45b'],trattamento:['#7b3fa0','#d3a6f0'],promemoria:['#1e5f99','#8cc3f5'],controllo:['#a8541c','#f0a46a']};
+const KC_PAL=[['Verde','#2f6f4a','#8fd9a8'],['Smeraldo','#047857','#6ee7b7'],['Lime','#4d7c0f','#bef264'],['Ambra','#8a5a00','#f3c45b'],['Arancio','#c2410c','#fdba74'],['Terracotta','#a8541c','#f0a46a'],['Rosso','#b42318','#ff8a80'],['Rosa','#be185d','#f9a8d4'],['Viola','#7b3fa0','#d3a6f0'],['Indaco','#4338ca','#a5b4fc'],['Blu','#1e5f99','#8cc3f5'],['Turchese','#0e7490','#67e8f9'],['Marrone','#78350f','#d6a27a'],['Ardesia','#475569','#cbd5e1']];
+function kcGet(){try{const o=JSON.parse(lsGet(LS_KC,'{}'));return o&&typeof o==='object'?o:{}}catch(_){return {}}}
+function kcPair(k){const i=kcGet()[k];return KC_PAL[i]?[KC_PAL[i][1],KC_PAL[i][2]]:KC_DEF[k]}
+function applyKC(){const o=kcGet();let l='',d='';for(const [k] of KC_KINDS){const i=o[k];if(KC_PAL[i]){l+=`--k-${k}:${KC_PAL[i][1]};`;d+=`--k-${k}:${KC_PAL[i][2]};`}}
+  let el=document.getElementById('kcStyle');if(!el){el=document.createElement('style');el.id='kcStyle';document.head.append(el)}el.textContent=l?`:root{${l}}:root.dark{${d}}`:''}
 function setTheme(t){lsSet(LS_TEMA,t);applyTheme()}
 mqDark.addEventListener&&mqDark.addEventListener('change',applyTheme);
-applyTheme();applyColore();
+applyTheme();applyColore();applyKC();
 
 
 /* ================== EFFETTI VISIVI (design moderno) ================== */
@@ -1051,14 +1083,15 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const fmtNum=n=>String(n).replace('.',',');
 const spec=id=>SPECIE.find(s=>s.id===id);
 const prod=id=>AGRO.find(p=>p.id===id)||CONCIMI.find(c=>c.id===id);
-const evType=v=>EVENTI.find(e=>e.v===v)||EVENTI[EVENTI.length-1];
+const tipiCustom=()=>{try{return (S.settings&&S.settings.tipiCustom)||[]}catch(_){return []}};
+const evType=v=>EVENTI.find(e=>e.v===v)||tipiCustom().map(c=>({v:c.v,l:c.l,icon:c.icon,kind:c.kind||'lavoro',chips:[],custom:true})).find(e=>e.v===v)||EVENTI[EVENTI.length-1];
 const monthsLabel=a=>{if(!a||!a.length)return '—';const s=[...a].sort((x,y)=>x-y);const runs=[];let st=s[0],pr=s[0];for(const m of s.slice(1)){if(m===pr+1){pr=m;continue}runs.push([st,pr]);st=pr=m}runs.push([st,pr]);return runs.map(([a,b])=>a===b?MESI[a-1].toLowerCase():`${MESI[a-1].toLowerCase()}–${MESI[b-1].toLowerCase()}`).join(', ')};
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600)}
 
 /* ================== ARCHIVIO (Firebase o locale) ================== */
 const COLS=['plants','events','reminders','done','photos'];
 const S={user:null,plants:[],events:[],reminders:[],done:{},settings:{},photos:{},ready:false,mode:'local'};
-const DEF_SETTINGS={notifyHour:8,gardenCal:true,speciesTreat:true,speciesWork:true,wireWeeks:8,zona:'centro',notified:{}};
+const DEF_SETTINGS={notifyHour:8,gardenCal:true,concimeCal:true,speciesTreat:true,speciesWork:true,wireWeeks:8,zona:'centro',notified:{}};
 let DB;
 
 const cfgOk=!!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey&&window.FIREBASE_CONFIG.apiKey!=='INCOLLA_QUI'&&window.FIREBASE_CONFIG.projectId);
@@ -1188,10 +1221,10 @@ function buildTasks(from,to){
           T.push({id:`dis${L}|${p.id}|${y}-${pad(+m)}`,date:d,kind:'trattamento',title:D.nome,detail:`Trattamento consigliato dalla scheda (${s.problemi}).`,plantIds:[p.id],products:D.prodotti,source:'Scheda '+s.nome,evType:L==='X'?'concime':'trattamento',group:`dis${L}|${d}`})}}
       }
       // --- concimazione ---
-      const plan=concimePlan(p);
+      const plan=st.concimeCal===false?'no':concimePlan(p);
       if(plan==='scheda'&&s){for(const [m,f] of s.concime){const days=f===15?[1,15]:[1];for(const dd of days){const d=`${y}-${pad(m)}-${pad(dd)}`;if(inR(d))T.push({id:`cs|${p.id}|${d}`,date:d,kind:'concime',title:'Concimazione',detail:f===15?'Ogni 15 giorni (scheda specie).':'Una volta al mese (scheda specie).',plantIds:[p.id],source:'Scheda '+s.nome,evType:'concime',group:`cs|${d}`})}}}
       else if(plan!=='no'&&plan!=='scheda'){
-        for(const [m,dd,cid,nota] of CAL_CONCIME){
+        for(const [m,dd,cid,nota] of calConcime()){
           if(['mix1','mix2','mix3'].includes(cid)&&cid!==plan)continue;
           if(['alghe','ammino'].includes(cid)&&!['formazione','pre'].includes(p.stadio||'formazione'))continue;
           const d=`${y}-${pad(m)}-${pad(Math.min(dd,lastDay(y,m)))}`;if(!inR(d))continue;
@@ -1202,7 +1235,7 @@ function buildTasks(from,to){
     }
     // --- calendario agrofarmaci del giardino ---
     if(st.gardenCal!==false&&plants.length){
-      for(const [m,dd,pid,nota] of CAL_AGRO){const d=`${y}-${pad(m)}-${pad(dd)}`;if(!inR(d))continue;const pr=AGRO.find(a=>a.id===pid);
+      for(const [m,dd,pid,nota] of calAgro()){const d=`${y}-${pad(m)}-${pad(dd)}`;if(!inR(d))continue;const pr=AGRO.find(a=>a.id===pid);
         T.push({id:`ga${pid}|all|${d}`,date:d,kind:'trattamento',title:pr.nome,detail:`${nota}. ${pr.bersagli}. Dose: ${pr.dose}.`,plantIds:plants.filter(p=>!/mirti/i.test(nota)||/mirt/i.test(p.nome+(spec(p.speciesId)?.nome||''))).map(p=>p.id),products:[pid],source:'Calendario agrofarmaci',evType:'trattamento',garden:true,optional:/se necessario/i.test(nota)})}
     }
   }
@@ -1230,6 +1263,7 @@ function buildTasks(from,to){
 }
 const isDone=t=>S.done[t.id]?.status==='done', isSkip=t=>['skip','del'].includes(S.done[t.id]?.status);
 function agenda(withFar){
+  const fd=withFar===true?365:(+withFar||0);
   const td=today(); const T=buildTasks(addDays(td,-30),addDays(td,45));
   const open=t=>!isDone(t)&&!isSkip(t);
   const sd=S.settings.startDate||td; const born=t=>{if(t.date<sd)return false;if(t.garden)return true;return t.plantIds.some(id=>{const p=S.plants.find(x=>x.id===id);return !p||!p.created||t.date>=p.created.slice(0,10)})};
@@ -1238,7 +1272,7 @@ function agenda(withFar){
   const tday=T.filter(t=>open(t)&&!t.until&&t.date===td);
   const week=T.filter(t=>open(t)&&t.date>td&&t.date<=addDays(td,7));
   const later=T.filter(t=>open(t)&&t.date>addDays(td,7)&&t.date<=addDays(td,30));
-  const far=!withFar?[]:buildTasks(addDays(td,31),addDays(td,365)).filter(t=>open(t)&&!t.optional&&t.date>addDays(td,30)&&born(t));
+  const far=!fd?[]:buildTasks(addDays(td,31),addDays(td,fd)).filter(t=>open(t)&&!t.optional&&t.date>addDays(td,30)&&born(t));
   return {overdue,month,tday,week,later,far,all:T};
 }
 /* raggruppa le scadenze uguali (stesso concime/trattamento e data) su più piante */
@@ -1248,17 +1282,21 @@ function groupTasks(list){const out=[];const map={};for(const t of list){if(t.gr
 const KIND={lavoro:{l:'Lavoro',i:'scissors'},concime:{l:'Concime',i:'sprout'},trattamento:{l:'Trattamento',i:'spray'},promemoria:{l:'Promemoria',i:'bell'},controllo:{l:'Controllo',i:'eye'}};
 function avatar(p){const th=p&&p.cover;return `<span class="avatar" ${th?`style="background-image:url('${th}')"`:''}>${th?'':ic('tree')}</span>`}
 function plantChips(ids,max=8){const ps=ids.map(id=>S.plants.find(p=>p.id===id)).filter(Boolean);if(!ps.length)return '';const sh=ps.slice(0,max);return `<div class="pchips">${sh.map(p=>`<button class="pchip" data-plant="${p.id}">${avatar(p)}${esc(p.nome)}</button>`).join('')}${ps.length>max?`<span class="tag">+${ps.length-max}</span>`:''}</div>`}
+const taskAuto=t=>!['Promemoria','Intervento programmato'].includes(t.source);
+const evAuto=e=>(e.taskIds||[]).some(id=>!/^(rm|evf)\|/.test(id));
+const origTag=a=>`<span class="tag orig ${a?'auto':'man'}">${ic(a?'gear':'edit','sm')} ${a?'Automatico':'Manuale'}</span>`;
+const taskIcon=t=>{const et=EVENTI.find(e=>e.v===t.evType);return et?et.icon:(KIND[t.kind]?.i||'note')};
 function taskCard(t,{showDate=true}={}){
   const k=KIND[t.kind]; const done=t.ids.every(id=>S.done[id]?.status==='done');
   const dateTxt=t.until?(t.date.slice(0,7)===today().slice(0,7)?'Questo mese':MESI[parse(t.date).getMonth()]):relDate(t.date);
   const overdue=!t.until&&t.date<today()&&!done;
   return `<article class="task k-${t.kind} ${done?'done':''}" data-task="${esc(t.ids.join(','))}">
-   <div class="kind">${ic(k.i)}</div>
+   <div class="kind">${ic(taskIcon(t))}</div>
    <div class="grow"><div class="row"><h3 class="grow">${esc(t.title)}</h3>${showDate?`<span class="tag ${overdue?'danger':''}">${overdue?ic('clock','sm')+' ':''}${esc(dateTxt)}</span>`:''}</div>
     <div class="small muted">${esc(t.detail||'')}</div>
     ${t.warn?`<div class="alert warn" style="margin-top:8px">${ic('alert','sm')}<span>${esc(t.warn)}</span></div>`:''}
     ${t.garden?`<div class="tiny muted" style="margin-top:6px">${ic('tree','sm')} Tutto il giardino (${t.plantIds.length} piante)</div>`:plantChips(t.plantIds)}
-    <div class="meta"><span class="tag">${esc(t.source)}</span>${t.optional?'<span class="tag">facoltativo</span>':''}</div>
+    <div class="meta">${origTag(taskAuto(t))}<span class="tag">${esc(t.source)}</span>${t.optional?'<span class="tag">facoltativo</span>':''}</div>
     ${done?`<div class="acts"><button class="btn sm ghost" data-undo>${ic('repeat','sm')} Annulla</button></div>`:`<div class="acts"><button class="btn sm primary" data-donebtn>${ic('check','sm')} Fatto</button><button class="btn sm" data-skip>${ic('skip','sm')} Salta</button>${(t.products||[]).length?`<button class="btn sm ghost" data-prod="${t.products[0]}">${ic('info','sm')} Prodotto</button>`:''}</div>`}
    </div></article>`;
 }
@@ -1398,7 +1436,7 @@ function render(){
   if(!S.ready)return; renderTabs(); $$('.fab').forEach(f=>f.remove());
   const V=$('#view'); const r=route;
   $('#versione').hidden=r.name==='impostazioni';
-  ({oggi:vOggi,piante:vPiante,plant:vPlant,calendario:vCal,prodotti:vProdotti,guida:vGuida,specie:vSpecie,guida2:vGuidaTema,impostazioni:vSettings,statistiche:vStats,strumenti:vTools,strumento:vTool}[r.name]||vOggi)(V,r.arg);
+  ({oggi:vOggi,piante:vPiante,plant:vPlant,calendario:vCal,prodotti:vProdotti,guida:vGuida,specie:vSpecie,guida2:vGuidaTema,impostazioni:vSettings,statistiche:vStats,strumenti:vTools,strumento:vTool,tabelle:vTabelle}[r.name]||vOggi)(V,r.arg);
   enterView(V);
 }
 function fab(label,icon,fn){const b=document.createElement('button');b.className='fab'+(fabMini?' mini':'');b.setAttribute('aria-label',label);b.innerHTML=`${ic(icon)}<span>${label}</span>`;b.onclick=fn;document.body.append(b)}
@@ -1406,16 +1444,19 @@ const gearBtn=()=>'';
 function bindGear(){}
 
 /* ================== VISTA: OGGI ================== */
+let farOn=lsGet('bonsai.far','0')==='1',farN=+lsGet('bonsai.farN','90');if(![90,180,365].includes(farN))farN=90;
+const FAR_OPT=[[90,'3 mesi'],[180,'6 mesi'],[365,'12 mesi']];
+function farCtl(n){return `<div class="card far-ctl"><label class="fs-row"><span>Mostra interventi più lontani<small>${farOn?`Nei prossimi ${FAR_OPT.find(o=>o[0]===farN)[1]}, in forma compatta.`:'Oltre i prossimi 30 giorni, in forma compatta.'}</small></span><span class="fs-switch"><input type="checkbox" id="farOn" ${farOn?'checked':''}><i></i></span></label>${farOn?`<div class="seg" role="group" aria-label="Periodo">${FAR_OPT.map(([v,l])=>`<button type="button" data-far="${v}" aria-selected="${v===farN}">${l}</button>`).join('')}</div>`:''}</div>`}
 function farSec(list){
-  if(!list.length)return '';
   const g=groupTasks(list).sort((a,b)=>a.date.localeCompare(b.date));
   const nm=ids=>[...new Set(ids)].map(i=>S.plants.find(p=>p.id===i)?.nome).filter(Boolean);
   const dt=t=>t.until?MESI[parse(t.date).getMonth()].slice(0,3)+' '+String(parse(t.date).getFullYear()).slice(2):fmtDate(t.date,{short:true});
-  return `<div class="sec-title">Più lontane<span class="count">${g.length}</span></div><div class="card far-list">${g.map(t=>{const n=nm(t.plantIds),one=t.plantIds.length===1?t.plantIds[0]:'';
-    return `<div class="far-row"${one?` data-fp="${one}" role="button" tabindex="0"`:''}><span class="far-d">${esc(dt(t))}</span><span class="far-t">${esc(t.title)}</span><span class="far-p">${t.garden?'Giardino':esc(n.slice(0,2).join(', ')+(n.length>2?' +'+(n.length-2):''))}</span></div>`}).join('')}</div>`}
+  if(!farOn)return farCtl();
+  return farCtl()+(g.length?`<div class="sec-title">Più lontane<span class="count">${g.length}</span></div><div class="card far-list">${g.map(t=>{const n=nm(t.plantIds),one=t.plantIds.length===1?t.plantIds[0]:'';
+    return `<div class="far-row k-${t.kind}"${one?` data-fp="${one}" role="button" tabindex="0"`:''}><span class="far-ic" aria-hidden="true">${ic(taskIcon(t),'sm')}</span><span class="far-d">${esc(dt(t))}</span><span class="far-t">${esc(t.title)}</span><span class="far-o ${taskAuto(t)?'':'man'}" role="img" aria-label="${taskAuto(t)?'Automatico':'Manuale'}">${ic(taskAuto(t)?'gear':'edit','sm')}</span><span class="far-p">${t.garden?'Giardino':esc(n.slice(0,2).join(', ')+(n.length>2?' +'+(n.length-2):''))}</span></div>`}).join('')}</div>`:`<p class="muted small" style="margin:10px 2px">Nessun intervento in questo periodo.</p>`)}
 function vOggi(V){
   setHeader('Oggi',{acts:gearBtn()});bindGear();
-  const ag=agenda(true); const d=new Date();
+  const ag=agenda(farOn?farN:0); const d=new Date();
   const sec=(t,list,opt)=>{if(!list.length)return '';const g=groupTasks(list);return `<div class="sec-title">${t}<span class="count">${g.length}</span></div>${g.map(x=>taskCard(x,opt)).join('')}`};
   const nothing=!ag.overdue.length&&!ag.tday.length&&!ag.month.length&&!ag.week.length&&!ag.later.length;
   const nTodo=groupTasks([...ag.overdue,...ag.tday]).length, nLate=groupTasks(ag.overdue).length, nToday=groupTasks(ag.tday).length, nMonth=groupTasks(ag.month).length;
@@ -1430,6 +1471,7 @@ function vOggi(V){
    ${S.plants.length&&nothing?`<div class="card empty">${ic('check')}<h2>Tutto in ordine</h2><p>Nessuna scadenza nei prossimi 30 giorni.</p></div>`:''}`;
   $('#addFirst')&&($('#addFirst').onclick=()=>openPlantForm());
   $$('[data-fp]',V).forEach(r=>r.onclick=()=>go('plant',r.dataset.fp));
+  {const fo=$('#farOn');if(fo)fo.onchange=()=>{farOn=fo.checked;lsSet('bonsai.far',farOn?'1':'0');const y=scrollY;render();scrollTo(0,y)};$$('[data-far]',V).forEach(b=>b.onclick=()=>{farN=+b.dataset.far;lsSet('bonsai.farN',String(farN));const y=scrollY;render();scrollTo(0,y)})}
   {const c=$('.ring .pr',V);if(c){const off=169.65*(1-(+c.dataset.p||0));if(vOggi._p!=null&&lastViewKey==='oggi/'){c.style.transition='none';c.style.strokeDashoffset=169.65*(1-vOggi._p);c.getBoundingClientRect();c.style.transition=''}requestAnimationFrame(()=>requestAnimationFrame(()=>c.style.strokeDashoffset=off));vOggi._p=+c.dataset.p||0}}
   if(window.__justDone){const el=V.querySelector(`[data-task="${CSS.escape(window.__justDone)}"]`);el&&el.classList.add('just-done');window.__justDone=null}
   bindTaskActions(V,groupTasks([...ag.overdue,...ag.tday,...ag.month,...ag.week,...ag.later]));
@@ -1613,7 +1655,7 @@ async function vPlant(V,id){
   $$('[data-stat]',V).forEach(b=>b.onclick=()=>openPlantForm(p));
   const T=$('#ptab');
   if(plantTab==='diario'){
-    T.innerHTML=evs.length?`<div class="timeline" style="margin-top:14px">${evs.map(e=>{const et=evType(e.type);const pr=e.productId?prod(e.productId):null;return `<div class="tl k-${et.v==='concime'?'concime':et.v==='trattamento'?'trattamento':'lavoro'}"><div class="card" data-ev="${e.id}" style="cursor:pointer"><div class="row"><span style="color:var(--kc)">${ic(et.icon)}</span><b class="grow">${esc(et.l)}</b><span class="tag">${fmtDate(e.date,{short:true,year:e.date.slice(0,4)!==td.slice(0,4)})}</span></div>
+    T.innerHTML=evs.length?`<div class="timeline" style="margin-top:14px">${evs.map(e=>{const et=evType(e.type);const pr=e.productId?prod(e.productId):null;return `<div class="tl k-${et.kind||(et.v==='concime'?'concime':et.v==='trattamento'?'trattamento':'lavoro')}"><div class="card" data-ev="${e.id}" style="cursor:pointer"><div class="row"><span style="color:var(--kc)">${ic(et.icon)}</span><b class="grow">${esc(et.l)}</b>${origTag(evAuto(e))}<span class="tag">${fmtDate(e.date,{short:true,year:e.date.slice(0,4)!==td.slice(0,4)})}</span></div>
       ${pr||e.productText?`<div class="small" style="margin-top:4px">${esc(pr?.nome||e.productText)}${e.dose?` · ${fmtNum(e.dose)} ${esc(e.unit||'')}`:''}</div>`:''}
       ${(e.chips||[]).length?`<div class="row wrap" style="gap:4px;margin-top:6px">${e.chips.map(c=>`<span class="tag">${esc(c)}</span>`).join('')}</div>`:''}
       ${e.note?`<div class="small muted" style="margin-top:6px;white-space:pre-wrap">${esc(e.note)}</div>`:''}
@@ -1714,7 +1756,7 @@ function openEventForm({plantId,fromTask,event,tipo}){
   let photo=null;
   const body=document.createElement('div');
   if(t)body.insertAdjacentHTML('beforeend',`<div class="alert info" style="margin-bottom:12px">${ic('check','sm')}<span>Registri: <b>${esc(t.title)}</b>. Al salvataggio la scadenza risulta fatta e l'intervento viene archiviato nel <b>Diario</b>.</span></div>`);
-  const typeF=pickField('Tipo di intervento',{display:evType(f.type).l,onTap:()=>wheelPicker({title:'Tipo di intervento',cols:[{values:EVENTI.filter(e=>!['filo','filoVia'].includes(e.v)||e.v===f.type).map(e=>({v:e.v,l:e.l})),value:f.type,left:true}],onDone:([v])=>{f.type=v;f.chips=[];typeF.querySelector('button').setVal(evType(v).l);drawDyn()}})});
+  const typeF=pickField('Tipo di intervento',{display:evType(f.type).l,onTap:()=>wheelPicker({title:'Tipo di intervento',cols:[{values:[...EVENTI.filter(e=>!['filo','filoVia'].includes(e.v)||e.v===f.type).map(e=>({v:e.v,l:e.l})),...tipiCustom().map(c=>({v:c.v,l:c.l})),{v:'__new',l:'＋ Nuovo tipo…'}],value:f.type,left:true}],onDone:([v])=>{if(v==='__new'){openTipoForm(null,c=>{f.type=c.v;f.chips=[];typeF.querySelector('button').setVal(c.l);drawDyn()});return}f.type=v;f.chips=[];typeF.querySelector('button').setVal(evType(v).l);drawDyn()}})});
   const dateF=pickField('Data',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDate('Data',f.date,v=>{f.date=v;dateF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}));drawDateHint();typeof saveLbl==='function'&&saveLbl()})});
   const dateHint=document.createElement('p');dateHint.className='small muted';dateHint.style.cssText='margin:-6px 4px 12px';
   const drawDateHint=()=>{dateHint.hidden=!!t||ed;dateHint.innerHTML=f.date>today()?ic('bell','sm')+' Data futura: sarà salvato come <b>promemoria</b> e comparirà in Cure.':'Data di oggi o passata: viene registrato come intervento <b>già fatto</b>.'};drawDateHint();
@@ -1781,7 +1823,7 @@ function openReminderForm({plantId,reminder}){
   const ed=!!reminder; const f=reminder?{...reminder}:{id:uid(),title:'',date:addDays(today(),7),every:0,unit:'w',plantIds:plantId?[plantId]:[],evType:'altro',note:''};
   const body=document.createElement('div');
   body.innerHTML=`<label class="field"><span class="lab">Cosa devo ricordarti?</span><input class="input" id="rT" value="${esc(f.title)}" placeholder="es. Togliere il filo dal ramo basso"></label>`;
-  const typeF=pickField('Tipo',{display:evType(f.evType).l,onTap:()=>wheelPicker({title:'Tipo',cols:[{values:EVENTI.map(e=>({v:e.v,l:e.l})),value:f.evType,left:true}],onDone:([v])=>{f.evType=v;typeF.querySelector('button').setVal(evType(v).l)}})});
+  const typeF=pickField('Tipo',{display:evType(f.evType).l,onTap:()=>wheelPicker({title:'Tipo',cols:[{values:[...EVENTI.map(e=>({v:e.v,l:e.l})),...tipiCustom().map(c=>({v:c.v,l:c.l}))],value:f.evType,left:true}],onDone:([v])=>{f.evType=v;typeF.querySelector('button').setVal(evType(v).l)}})});
   const dF=pickField('Quando',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDate('Quando',f.date,v=>{f.date=v;dF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}))})});
   const units=[{v:'d',l:'giorni'},{v:'w',l:'settimane'},{v:'m',l:'mesi'}];
   const repTxt=()=>f.every?`Ogni ${f.every} ${units.find(u=>u.v===f.unit).l}`:'Una volta sola';
@@ -1948,6 +1990,53 @@ async function vStats(V){
     const sh=sheet({title:k?'Foto “Dopo”':'Foto “Prima”',body});$$('[data-id]',sh.el).forEach(g=>g.onclick=()=>{progCmp[k]=g.dataset.id;if(progCmp[0]===progCmp[1])progCmp[1-k]=null;sh.close();const y=scrollY;render();scrollTo(0,y)})});
 }
 
+/* ================== VISTA: TABELLE AUTOMATICHE ================== */
+const CONC_COLS=['mix1','mix2','mix3','mix4','fogl5','micor','umici','alghe','ammino'];
+const CONC_NAMES={mix1:'Mix 1',mix2:'Mix 2',mix3:'Mix 3',mix4:'4 Autunn.',fogl5:'5 Fogl.',micor:'6 Micor.',umici:'7 Umici',alghe:'8 Alghe',ammino:'9 Ammin.'};
+const tabExtra={concime:[],agro:[]};
+const CAL_DAYS=[1,5,8,10,15,20,25,30];
+function vTabelle(V,which){
+  const isC=which!=='agro',key=isC?'calConcime':'calAgro',kind=isC?'concime':'trattamento';
+  setHeader(isC?'Tabella concimazione':'Tabella agrofarmaci',{backBtn:true});
+  const list=isC?calConcime():calAgro(),custom=Array.isArray(S.settings&&S.settings[key]);
+  const used=[...new Set(list.map(x=>x[2]))];
+  let cols=isC?CONC_COLS:[...AGRO.map(a=>a.id).filter(id=>used.includes(id)||tabExtra.agro.includes(id))];
+  const nm=c=>isC?CONC_NAMES[c]:(AGRO.find(a=>a.id===c)?.nome.split(/[ /]/)[0]||c);
+  const longNm=c=>isC?(CONCIMI.find(x=>x.id===c)?.breve||nm(c)):(AGRO.find(a=>a.id===c)?.nome||c);
+  const cell=(m,c)=>{const ds=list.filter(x=>x[0]===m&&x[2]===c).sort((a,b)=>a[1]-b[1]);const half=ds.some(x=>/metà/.test(x[3]||''));
+    return `<td class="${ds.length?(half?'half':'on'):''}" style="--kc:var(--k-${kind})" data-m="${m}" data-c="${c}" role="button" tabindex="0" aria-label="${esc(nm(c))}, ${MESI[m-1]}${ds.length?': giorno '+ds.map(x=>x[1]).join(' e '):': vuoto'}">${ds.map(x=>x[1]+(/metà/.test(x[3]||'')?'½':/valutare/.test(x[3]||'')?'?':'')).join(' ')}</td>`};
+  V.innerHTML=`<p class="small muted" style="margin:8px 2px 10px">${isC?'Numeri = giorno del mese. ½ = metà dose, ? = da valutare. Tocca una cella per cambiarla. Mix 1, 2 e 3 vengono assegnati a ogni pianta in base al suo stadio.':'Trattamenti sull’intero giardino. Tocca una cella per cambiare i giorni o la nota.'}</p>
+   <div class="mgrid edit card" style="padding:8px"><table><thead><tr><th class="lbl-h"></th>${cols.map(c=>`<th>${esc(nm(c))}</th>`).join('')}</tr></thead><tbody>${MESI3.map((l,i)=>`<tr><td class="lbl">${l}</td>${cols.map(c=>cell(i+1,c)).join('')}</tr>`).join('')}</tbody></table></div>
+   <div class="stack" style="margin-top:12px">${isC?'':`<button class="btn block" id="tbAdd">${ic('plus','sm')} Aggiungi un prodotto</button>`}<button class="btn block" id="tbRst">${ic('repeat','sm')} Ripristina originale</button></div>
+   <p class="tiny muted" style="margin:10px 2px">${custom?'Stai usando una tabella personalizzata, uguale su tutti i tuoi dispositivi.':'Stai usando la tabella originale.'} Cambiando una data, le scadenze già segnate come fatte per la data precedente non si spostano.</p>`;
+  const save=async nl=>{const st=nl.map(([m,d,c,n])=>({m,d,c,n:n||''}));await DB.setSettings({[key]:st});S.settings={...S.settings,[key]:st};render()};
+  $$('td[data-m]',V).forEach(td=>{const open=()=>{const m=+td.dataset.m,c=td.dataset.c,E=list.filter(x=>x[0]===m&&x[2]===c);
+    const days=new Set(E.map(x=>x[1]));let nota=E[0]?E[0][3]||'':(isC?'':'Prevenzione');
+    const body=document.createElement('div');
+    const draw=()=>{const dl=[...new Set([...CAL_DAYS,...days])].sort((a,b)=>a-b);
+      body.innerHTML=`<div class="tl-lab">Giorni del mese</div><div class="tl-chips">${dl.map(d=>`<button type="button" class="chip" data-d="${d}" aria-pressed="${days.has(d)}">${d}</button>`).join('')}</div>`+
+      (isC?`<div class="tl-lab" style="margin-top:14px">Dose</div><div class="seg" role="group">${[['','Normale'],['a metà dose','Mezza dose'],['da valutare','Da valutare']].map(([v,l])=>`<button type="button" data-n="${v}" aria-selected="${nota===v}">${l}</button>`).join('')}</div>`
+        :`<label class="field" style="margin-top:14px"><span class="lab">Nota</span><input class="input" id="tbNote" maxlength="80" value="${esc(nota)}" autocomplete="off"></label><div class="tl-chips">${['Prevenzione','Se necessario','Se necessario, solo ai mirti'].map(t=>`<button type="button" class="chip" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>`);
+      $$('[data-d]',body).forEach(b=>b.onclick=()=>{const d=+b.dataset.d;days.has(d)?days.delete(d):days.add(d);draw()});
+      $$('[data-n]',body).forEach(b=>b.onclick=()=>{nota=b.dataset.n;draw()});
+      $$('[data-q]',body).forEach(b=>b.onclick=()=>{$('#tbNote',body).value=b.dataset.q})};
+    draw();
+    const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';
+    foot.innerHTML=`${E.length?`<button class="btn grow" data-clr>Svuota</button>`:''}<button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
+    const sh=sheet({title:longNm(c)+' · '+MESI[m-1],body,foot});
+    const apply=async ds=>{const nt=isC?nota:($('#tbNote',body)?$('#tbNote',body).value.trim():nota);
+      const nl=list.filter(x=>!(x[0]===m&&x[2]===c)).concat(ds.map(d=>[m,d,c,nt])).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+      try{sh.close();await save(nl);toast('Tabella aggiornata')}catch(e){console.error(e);toast('Tabella non salvata')}};
+    $('[data-s]',foot).onclick=()=>apply([...days].sort((a,b)=>a-b));
+    $('[data-clr]',foot)&&($('[data-clr]',foot).onclick=()=>apply([]))};
+    td.onclick=open;td.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
+  $('#tbAdd')&&($('#tbAdd').onclick=()=>{const rest=AGRO.filter(a=>!cols.includes(a.id));if(!rest.length){toast('Hai già tutti i prodotti');return}
+    const body=document.createElement('div');body.innerHTML=`<div class="fs-card">${rest.map(a=>`<button type="button" class="fs-row fs-action" data-a="${a.id}"><span>${esc(a.nome)}<small>${esc(a.cat||'')}</small></span><span class="fs-val">›</span></button>`).join('')}</div>`;
+    const sh=sheet({title:'Aggiungi un prodotto',body});$$('[data-a]',body).forEach(b=>b.onclick=()=>{tabExtra.agro.push(b.dataset.a);sh.close();render()})});
+  $('#tbRst').onclick=async()=>{if(!(await askConfirm({title:'Ripristinare la tabella originale?',detail:'Le tue modifiche a questa tabella verranno perse.',ok:'Ripristina',danger:false,icon:'repeat'})))return;
+    try{await DB.setSettings({[key]:null});S.settings={...S.settings,[key]:null};tabExtra[isC?'concime':'agro']=[];render();toast('Tabella ripristinata')}catch(e){console.error(e);toast('Non ripristinata')}};
+}
+
 /* ================== VISTA: PRODOTTI ================== */
 let prodTab='agro',prodQ='';
 const statoTag=a=>a.stato==='revocato'?`<span class="tag danger">${ic('alert','sm')} Revocato</span>`:a.stato==='verifica'?`<span class="tag warn">Da verificare</span>`:a.stato==='attenzione'?`<span class="tag warn">Leggi nota</span>`:`<span class="tag ok">OK</span>`;
@@ -2009,12 +2098,12 @@ function vProdotti(V){
      <div class="sec-title">Titolazione dei concimi</div><div class="card" style="padding:4px 14px">${TITOLAZIONI.map(r=>`<div class="row" style="padding:9px 0;border-bottom:1px solid var(--border)"><b class="grow small">${esc(r[0])}</b><span class="small">${esc(r[1])}</span></div><div class="tiny muted" style="margin:-4px 0 6px">${esc(r[2])} · ${esc(r[3])}</div>`).join('')}</div>`;
   } else {
     const ccols=['mix1','mix2','mix3','mix4','fogl5','micor','umici','alghe','ammino'];
-    const acols=[...new Set(CAL_AGRO.map(x=>x[2]))];
-    const tbl=(cols,data,name)=>`<div class="mgrid card" style="padding:8px"><table><thead><tr><th></th>${cols.map(c=>`<th>${esc(name(c))}</th>`).join('')}</tr></thead><tbody>${[3,4,5,6,7,8,9,10,11].map(m=>`<tr><td class="lbl">${MESI3[m-1]}</td>${cols.map(c=>{const ds=data.filter(x=>x[0]===m&&x[2]===c);return `<td class="${ds.length?'on':''}" style="--kc:var(--k-${data===CAL_CONCIME?'concime':'trattamento'})" title="${ds.map(x=>x[1]+(x[3]?' '+x[3]:'')).join(', ')}">${ds.map(x=>x[1]+(x[3]&&/metà/.test(x[3])?'½':x[3]&&/valutare/.test(x[3])?'?':'')).join(' ')}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const acols=[...new Set(calAgro().map(x=>x[2]))];
+    const tbl=(cols,data,name,kind)=>`<div class="mgrid card" style="padding:8px"><table><thead><tr><th></th>${cols.map(c=>`<th>${esc(name(c))}</th>`).join('')}</tr></thead><tbody>${[3,4,5,6,7,8,9,10,11].map(m=>`<tr><td class="lbl">${MESI3[m-1]}</td>${cols.map(c=>{const ds=data.filter(x=>x[0]===m&&x[2]===c);return `<td class="${ds.length?'on':''}" style="--kc:var(--k-${kind})" title="${ds.map(x=>x[1]+(x[3]?' '+x[3]:'')).join(', ')}">${ds.map(x=>x[1]+(x[3]&&/metà/.test(x[3])?'½':x[3]&&/valutare/.test(x[3])?'?':'')).join(' ')}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
     T.innerHTML=`<div class="sec-title">Concimazione annuale</div><p class="small muted" style="margin:-4px 2px 8px">Numeri = giorno del mese. ½ = a metà dose, ? = da valutare. Mix 1/2/3 si scelgono in base allo stadio della pianta; 8 e 9 solo per piante in formazione o stressate.</p>
-      ${tbl(ccols,CAL_CONCIME,c=>({mix1:'Mix 1',mix2:'Mix 2',mix3:'Mix 3',mix4:'4 Autunn.',fogl5:'5 Fogl.',micor:'6 Micor.',umici:'7 Umici',alghe:'8 Alghe',ammino:'9 Ammin.'})[c])}
+      ${tbl(ccols,calConcime(),c=>({mix1:'Mix 1',mix2:'Mix 2',mix3:'Mix 3',mix4:'4 Autunn.',fogl5:'5 Fogl.',micor:'6 Micor.',umici:'7 Umici',alghe:'8 Alghe',ammino:'9 Ammin.'})[c],'concime')}
       <div class="sec-title">Agrofarmaci di prevenzione</div><p class="small muted" style="margin:-4px 2px 8px">Trattamenti sull'intero giardino. Cupravit a marzo e aprile solo se necessario, solo ai mirti.</p>
-      ${tbl(acols,CAL_AGRO,c=>AGRO.find(a=>a.id===c).nome.split(/[ /]/)[0])}
+      ${tbl(acols,calAgro(),c=>AGRO.find(a=>a.id===c).nome.split(/[ /]/)[0],'trattamento')}
       <div class="alert warn" style="margin-top:12px">${ic('alert','sm')}<span>Nel calendario ci sono Enovit Metile (sostanza non rinnovata nell'UE) e Kestrel (in etichetta non sono previste le ornamentali; in alternativa Sivanto). Valuta se sostituirli: puoi disattivare il calendario del giardino nelle impostazioni.</span></div>`;
   }
 }
@@ -2022,7 +2111,7 @@ function openProduct(id){
   const a=AGRO.find(x=>x.id===id); const c=CONCIMI.find(x=>x.id===id);
   if(c){sheet({title:c.nome,body:`<div class="stack"><p>${esc(c.comp)}</p>${c.dose?`<p><b>Dose:</b> ${esc(c.dose)}</p>`:''}<p class="muted">${esc(c.quando)}</p><p>${esc(c.uso)}</p></div>`});return}
   if(!a)return;
-  const used=CAL_AGRO.filter(x=>x[2]===id).map(x=>`${x[1]} ${MESI[x[0]-1].toLowerCase()}`);
+  const used=calAgro().filter(x=>x[2]===id).map(x=>`${x[1]} ${MESI[x[0]-1].toLowerCase()}`);
   sheet({title:a.nome,body:`<div class="stack">
     <div class="row wrap" style="gap:6px"><span class="tag">${esc(a.cat)}</span><span class="tag">${esc(a.azione)}</span>${statoTag(a)}</div>
     ${a.avviso?`<div class="alert ${a.stato==='revocato'?'danger':'warn'}">${ic('alert','sm')}<span>${esc(a.avviso)}</span></div>`:''}
@@ -2088,15 +2177,20 @@ function vSettings(V){
    <p class="fs-h">Generale</p>
    <div class="fs-card">
     <button type="button" class="fs-row fs-action" id="sCol"><span>Colore del tema</span><span class="fs-val"><i class="colore-dot" style="background:${col.hex||'var(--primary)'}"></i>${esc(col.nome)} ›</span></button>
+    <button type="button" class="fs-row fs-action" id="sKC"><span>Colori degli interventi</span><span class="fs-val">${KC_KINDS.map(([k])=>`<i class="colore-dot" style="background:${kcPair(k)[document.documentElement.classList.contains('dark')?1:0]};margin-right:3px"></i>`).join('')} ›</span></button>
+    <button type="button" class="fs-row fs-action" id="sTipi"><span>Tipi di intervento personalizzati</span><span class="fs-val">${tipiCustom().length?tipiCustom().length+' ›':'Nessuno ›'}</span></button>
     <div class="fs-row"><span>Tema</span><div class="seg3" role="group" aria-label="Tema">${[['light','Chiaro','sun'],['dark','Scuro','moon'],['auto','Auto','sunmoon']].map(([v,l,i])=>`<button type="button" data-tema="${v}" aria-pressed="${tema===v}">${ic(i)}${l}</button>`).join('')}</div></div>
     <button type="button" class="fs-row fs-action" id="sReset"><span>Ripristina predefiniti</span></button>
    </div>
-   <p class="fs-note">Colore e tema valgono solo su questo dispositivo.</p>
+   <p class="fs-note">Colori e tema valgono solo su questo dispositivo.</p>
    <p class="fs-h">Promemoria</p>
    <div class="fs-card">
     <button type="button" class="fs-row fs-action" id="sHour"><span>Ora dell'avviso giornaliero</span><span class="fs-val">${pad(st.notifyHour??8)}:00 ›</span></button>
     <button type="button" class="fs-row fs-action" id="sWire"><span>Controllo del filo dopo</span><span class="fs-val">${st.wireWeeks||8} settimane ›</span></button>
+    <button type="button" class="fs-row fs-action" id="sTabC"><span>Tabella concimazione<small>Mesi, giorni e prodotti.</small></span><span class="fs-val">${Array.isArray(st.calConcime)?'Personalizzata':'Originale'} ›</span></button>
+    <button type="button" class="fs-row fs-action" id="sTabA"><span>Tabella agrofarmaci<small>Date e prodotti di prevenzione.</small></span><span class="fs-val">${Array.isArray(st.calAgro)?'Personalizzata':'Originale'} ›</span></button>
     <label class="fs-row"><span>Calendario agrofarmaci del giardino<small>Trattamenti preventivi della tua tabella su tutte le piante.</small></span>${sw('sGarden',st.gardenCal!==false)}</label>
+    <label class="fs-row"><span>Calendario concimazione<small>Mix, alghe, amminoacidi e acidi umici secondo il piano di ogni pianta.</small></span>${sw('sConc',st.concimeCal!==false)}</label>
     <label class="fs-row"><span>Trattamenti consigliati dalle schede<small>Le lettere “Disinfezione” di ogni specie.</small></span>${sw('sTreat',st.speciesTreat!==false)}</label>
     <label class="fs-row"><span>Lavori dalle schede<small>Potatura, germogli, filo, defogliazione, rinvaso.</small></span>${sw('sWork',st.speciesWork!==false)}</label>
    </div>
@@ -2114,13 +2208,62 @@ function vSettings(V){
   $('#sHour').onclick=()=>wheelPicker({title:'Ora dell\'avviso',cols:[{values:hrs,value:st.notifyHour??8}],onDone:([v])=>DB.setSettings({notifyHour:v})});
   const wk=Array.from({length:20},(_,i)=>({v:i+2,l:`${i+2} settimane`}));
   $('#sWire').onclick=()=>wheelPicker({title:'Controllo del filo',cols:[{values:wk,value:st.wireWeeks||8}],onDone:([v])=>DB.setSettings({wireWeeks:v})});
-  $('#sGarden').onchange=e=>DB.setSettings({gardenCal:e.target.checked});$('#sTreat').onchange=e=>DB.setSettings({speciesTreat:e.target.checked});$('#sWork').onchange=e=>DB.setSettings({speciesWork:e.target.checked});
-  $('#sCol').onclick=openColore;
+  $('#sGarden').onchange=e=>DB.setSettings({gardenCal:e.target.checked});$('#sConc').onchange=e=>DB.setSettings({concimeCal:e.target.checked});$('#sTreat').onchange=e=>DB.setSettings({speciesTreat:e.target.checked});$('#sWork').onchange=e=>DB.setSettings({speciesWork:e.target.checked});
+  $('#sCol').onclick=openColore;$('#sKC').onclick=openKC;$('#sTabC').onclick=()=>go('tabelle','concime');$('#sTabA').onclick=()=>go('tabelle','agro');$('#sTipi').onclick=openTipi;
   $$('[data-tema]',V).forEach(b=>b.onclick=()=>{setTheme(b.dataset.tema);$$('[data-tema]',V).forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
-  $('#sReset').onclick=async()=>{if(!(await askConfirm({title:'Ripristinare i predefiniti?',detail:'Tornano il colore verde bonsai e il tema automatico.',ok:'Ripristina',danger:false,icon:'repeat'})))return;lsSet(LS_TEMA,null);lsSet(LS_COL,null);applyTheme();applyColore();render();toast('Aspetto ripristinato')};
+  $('#sReset').onclick=async()=>{if(!(await askConfirm({title:'Ripristinare i predefiniti?',detail:'Tornano il colore verde bonsai, i colori degli interventi e il tema automatico.',ok:'Ripristina',danger:false,icon:'repeat'})))return;lsSet(LS_TEMA,null);lsSet(LS_COL,null);lsSet(LS_KC,null);applyTheme();applyColore();applyKC();render();toast('Aspetto ripristinato')};
   $('#sNotif').onclick=async()=>{if(!('Notification' in window)){toast('Questo browser non supporta le notifiche. Su iPhone: aggiungi l\'app alla schermata Home.');return}const p=await Notification.requestPermission();if(p==='granted'){notify('Shizuku','Le notifiche sono attive.');render()}else toast('Permesso negato')};
   $('#sIcs').onclick=exportICS;
   
+}
+function openKC(){
+  const dk=()=>document.documentElement.classList.contains('dark')?1:0;
+  const body=document.createElement('div');
+  const draw=()=>{const o=kcGet();body.innerHTML=KC_KINDS.map(([k,l])=>{const cur=KC_PAL[o[k]]?o[k]:-1;return `<div class="kc-sec k-${k}"><b><span style="color:${kcPair(k)[dk()]}">${ic(KIND[k].i)}</span>${l}</b><div class="kc-sw" role="group" aria-label="Colore ${l}">${KC_PAL.map((c,i)=>`<button type="button" data-k="${k}" data-i="${i}" aria-label="${c[0]}" aria-pressed="${i===cur||(cur<0&&c[1]===KC_DEF[k][0])}" style="background:${c[1+dk()]}"></button>`).join('')}</div></div>`}).join('')+`<button type="button" class="btn block" data-rst style="margin-top:10px">${ic('repeat','sm')} Ripristina i colori</button>`;
+    $$('[data-i]',body).forEach(b=>b.onclick=()=>{const o=kcGet();o[b.dataset.k]=+b.dataset.i;lsSet(LS_KC,JSON.stringify(o));applyKC();draw();render()});
+    $('[data-rst]',body).onclick=()=>{lsSet(LS_KC,null);applyKC();draw();render()}};
+  draw();sheet({title:'Colori degli interventi',body,onClose:()=>{if(route.name==='impostazioni')render()}});
+}
+
+/* ===== tipi di intervento personalizzati ===== */
+Object.assign(P,{
+ snowflake:'<line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>',
+ bug:'<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>',
+ thermometer:'<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+ wind:'<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+ flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+ box:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+ shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+ cloudrain:'<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>',
+ flower:'<circle cx="12" cy="12" r="3"/><path d="M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5"/><path d="M12 7.5V9"/><path d="M7.5 12H9"/><path d="M16.5 12H15"/><path d="M12 16.5V15"/><path d="m8 8 1.88 1.88"/><path d="M14.12 9.88 16 8"/><path d="m8 16 1.88-1.88"/><path d="M14.12 14.12 16 16"/>'});
+const TIPO_ICONS=['sprout','leaf','flower','pine','tree','trunk','leafoff','scissors','spray','drop','cloudrain','sun','snowflake','wind','thermometer','flask','bug','shield','layers','box','pot','wire','jin','ruler','eye','camera','hourglass','calendar','clock','bell','flag','star','heart','repeat','info','alert'];
+const TIPO_KINDS=[['lavoro','Lavoro'],['concime','Concime'],['trattamento','Trattamento'],['promemoria','Promemoria'],['controllo','Controllo']];
+async function saveTipi(list){await DB.setSettings({tipiCustom:list});S.settings={...S.settings,tipiCustom:list}}
+function openTipoForm(c,done){
+  const ed=!!c,f=c?{...c}:{v:'c_'+uid(),l:'',icon:'sprout',kind:'lavoro'};
+  const body=document.createElement('div');
+  body.innerHTML=`<label class="field"><span class="lab">Nome dell’intervento</span><input class="input" id="tpName" maxlength="30" placeholder="es. Pulizia del vaso" autocomplete="off" value="${esc(f.l)}"></label>
+   <div class="lab" style="margin:12px 2px 6px;font-weight:600">Icona</div><div class="ic-grid" id="tpIc"></div>
+   <div class="lab" style="margin:14px 2px 6px;font-weight:600">Colore (come questo tipo di intervento)</div><div class="tl-chips" id="tpKd"></div>`;
+  const draw=()=>{$('#tpIc',body).innerHTML=TIPO_ICONS.map(n=>`<button type="button" data-ic="${n}" aria-pressed="${n===f.icon}" aria-label="${n}">${ic(n)}</button>`).join('');
+    $('#tpKd',body).innerHTML=TIPO_KINDS.map(([k,l])=>`<button type="button" class="chip" data-kd="${k}" aria-pressed="${k===f.kind}"><i class="colore-dot" style="background:var(--k-${k});width:12px;height:12px"></i>${l}</button>`).join('');
+    $$('[data-ic]',body).forEach(b=>b.onclick=()=>{f.icon=b.dataset.ic;draw()});$$('[data-kd]',body).forEach(b=>b.onclick=()=>{f.kind=b.dataset.kd;draw()})};
+  draw();
+  const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';
+  foot.innerHTML=`${ed?`<button class="btn grow" data-del>${ic('trash','sm')} Elimina</button>`:''}<button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
+  const sh=sheet({title:ed?'Modifica tipo':'Nuovo tipo di intervento',body,foot});
+  $('[data-s]',foot).onclick=async()=>{const nm=$('#tpName',body).value.trim();if(!nm){toast('Scrivi il nome del tipo');return}
+    const low=nm.toLowerCase();if(EVENTI.some(e=>e.l.toLowerCase()===low)||tipiCustom().some(x=>x.v!==f.v&&x.l.toLowerCase()===low)){toast('Esiste già un tipo con questo nome');return}
+    f.l=nm;try{const cur=tipiCustom();await saveTipi(cur.some(x=>x.v===f.v)?cur.map(x=>x.v===f.v?f:x):[...cur,f]);sh.close();toast('Tipo salvato');done&&done(f)}catch(e){console.error(e);toast('Tipo non salvato')}};
+  if(ed)$('[data-del]',foot).onclick=async()=>{if(!(await askConfirm({title:'Eliminare questo tipo?',detail:'Gli interventi già registrati restano nel diario ma compariranno come “Altro”.'})))return;
+    try{await saveTipi(tipiCustom().filter(x=>x.v!==f.v));sh.close();toast('Tipo eliminato');done&&done(null)}catch(e){console.error(e);toast('Tipo non eliminato')}};
+}
+function openTipi(){
+  const body=document.createElement('div');let sh;
+  const draw=()=>{const l=tipiCustom();body.innerHTML=(l.length?`<div class="fs-card">${l.map(c=>`<button type="button" class="fs-row fs-action k-${c.kind||'lavoro'}" data-t="${c.v}"><span style="display:flex;align-items:center;gap:12px"><span style="color:var(--kc)">${ic(c.icon)}</span>${esc(c.l)}</span><span class="fs-val">›</span></button>`).join('')}</div>`:`<p class="muted small" style="margin:4px 2px 12px">Nessun tipo personalizzato. Crea quelli che ti servono: compariranno nel menu “Tipo di intervento”.</p>`)+`<button type="button" class="btn primary block" data-new style="margin-top:12px">${ic('plus','sm')} Nuovo tipo</button>`;
+    $$('[data-t]',body).forEach(b=>b.onclick=()=>openTipoForm(tipiCustom().find(x=>x.v===b.dataset.t),draw));
+    $('[data-new]',body).onclick=()=>openTipoForm(null,draw)};
+  draw();sh=sheet({title:'Tipi di intervento personalizzati',body,onClose:()=>{if(route.name==='impostazioni')render()}});
 }
 function openColore(){
   const cur=colIdx();const body=document.createElement('div');
