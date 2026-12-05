@@ -644,6 +644,17 @@ header.top.compact h1{font-size:17px;line-height:22px;font-weight:600;letter-spa
 .sheet{transition:transform .46s cubic-bezier(.3,1.22,.5,1);box-shadow:0 -10px 40px rgba(0,0,0,.25),0 40px 0 0 var(--bg)}
 .sheet.picker{box-shadow:0 -10px 40px rgba(0,0,0,.25),0 40px 0 0 var(--card)}
 .sheet.closing{transition:transform .26s cubic-bezier(.4,0,1,1)}
+/* selettori: fluttuano in alto, non incollati al fondo */
+.sheet.picker,.sheet.picker.closing{bottom:16vh;border-radius:22px;max-height:72vh;overflow:auto;transform:translateY(24px);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.sheet.picker.show{transform:none;opacity:1}
+.sheet.picker.closing{transition:transform .2s,opacity .16s}
+.sheet.picker .wheels{padding-bottom:16px;height:calc(var(--wheel-item) * 5 + 28px)}
+.pl-list{overflow:auto;max-height:52vh;padding:4px 8px 12px;-webkit-overflow-scrolling:touch}
+.pl-sp{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:12px 10px 4px}
+.pl-row{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:10px;min-height:44px;border-radius:12px;font-size:1rem;text-align:left;color:inherit;cursor:pointer}
+.pl-row[aria-pressed="true"]{background:var(--soft);font-weight:700}
+.pl-row .ck{margin-left:auto;color:var(--primary);visibility:hidden}.pl-row[aria-pressed="true"] .ck{visibility:visible}
+.pcal{padding:8px 12px 14px}
 .sheet .grab{width:44px;height:5px;background:color-mix(in srgb,var(--muted) 45%,transparent);margin:8px auto 2px}
 .sheet .grab,.sheet .sh-head{touch-action:none;cursor:grab}
 
@@ -1327,6 +1338,7 @@ function makeWheel(values,index=0,{left=false,label=''}={}){
   return w;
 }
 function sheet({title,body,foot,picker=false,onClose}){
+  if(picker)document.querySelectorAll('.sheet.picker').forEach(x=>x.__kill&&x.__kill());
   const scrim=document.createElement('div');scrim.className='scrim';
   const sh=document.createElement('section');sh.className='sheet'+(picker?' picker':'');sh.setAttribute('role','dialog');sh.setAttribute('aria-modal','true');sh.setAttribute('aria-label',title);
   sh.innerHTML=picker?'':`<div class="grab"></div><div class="sh-head"><h2>${esc(title)}</h2><button class="iconbtn" data-close aria-label="Chiudi">${ic('x')}</button></div><div class="sh-body"></div>${foot?'<div class="sh-foot"></div>':''}`;
@@ -1334,7 +1346,7 @@ function sheet({title,body,foot,picker=false,onClose}){
   const prevFocus=document.activeElement;
   const close=()=>{sh.style.transform='';sh.classList.add('closing');sh.classList.remove('show');scrim.classList.remove('show');setTimeout(()=>{sh.remove();scrim.remove()},280);document.removeEventListener('keydown',kd);onClose&&onClose();prevFocus&&prevFocus.focus&&prevFocus.focus()};
   const kd=e=>{if(e.key==='Escape'&&document.querySelectorAll('.sheet').length&&[...document.querySelectorAll('.sheet')].pop()===sh)close()};
-  document.addEventListener('keydown',kd); scrim.addEventListener('click',close);
+  document.addEventListener('keydown',kd); scrim.addEventListener('click',close);sh.__kill=()=>{document.removeEventListener('keydown',kd);scrim.remove();sh.remove()};
   if(!picker){if(typeof body==='string')$('.sh-body',sh).innerHTML=body;else $('.sh-body',sh).append(body);if(foot){if(typeof foot==='string')$('.sh-foot',sh).innerHTML=foot;else $('.sh-foot',sh).append(foot)}$('[data-close]',sh).addEventListener('click',close)}
   // Trascinando giù la maniglia (o la testata) il foglio si chiude
   {let y0=null,dy=0;sh.addEventListener('touchstart',e=>{if(!e.target.closest('.grab,.sh-head')||e.target.closest('button,input')){y0=null;return}y0=e.touches[0].clientY;dy=0;sh.style.transition='none'},{passive:true});
@@ -1365,6 +1377,36 @@ function pickDate(title,value,onDone,{allowNone=false}={}){
     onChange:(idx,a)=>{const y=a.cols[2].values[idx[2]]?.v,m=a.cols[1].values[idx[1]]?.v;if(!y||!m)return;const n=lastDay(y,m);if(a.cols[0].values.length!==n){const cd=a.cols[0].values[idx[0]]?.v||1;a.cols[0]={values:days(y,m),value:Math.min(cd,n),label:'Giorno'};a.replace(0,a.cols[0])}},
     onDone:([d,m,y])=>onDone(`${y}-${pad(m)}-${pad(Math.min(d,lastDay(y,m)))}`)});
   if(allowNone){const b=$('[data-none]');b&&b.addEventListener('click',()=>{b.closest('.sheet').previousElementSibling?.click();onDone(null)})}
+}
+/* selettore data a calendario */
+function pickDateCal(title,value,onDone){
+  const v=value||today();let [Y,M]=v.split('-').map(Number);const sel=v;
+  const s=sheet({title,picker:true});
+  const draw=()=>{
+    const first=new Date(Y,M-1,1),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));const from=ymd(start),cm=Y+'-'+pad(M);
+    let cells='';for(let i=0;i<42;i++){const d=addDays(from,i);cells+=`<button type="button" data-d="${d}" class="${d.slice(0,7)!==cm?'out':''} ${d===today()?'today':''}" aria-selected="${d===sel}" aria-label="${fmtDate(d,{wd:true,year:true})}"><span class="dn">${parse(d).getDate()}</span></button>`}
+    s.el.innerHTML=`<div class="sh-head"><button class="linkbtn" data-cancel style="font-weight:500">Annulla</button><h2 class="grow">${esc(title)}</h2><button class="linkbtn" data-oggi>Oggi</button></div><div class="pcal"><div class="cal-head"><button type="button" class="iconbtn" data-pm aria-label="Mese precedente">${ic('back')}</button><h2>${MESI[M-1]} ${Y}</h2><button type="button" class="iconbtn" data-nm aria-label="Mese successivo">${ic('chev')}</button></div><div class="cal">${['L','M','M','G','V','S','D'].map(x=>`<div class="dow" aria-hidden="true">${x}</div>`).join('')}${cells}</div></div>`;
+    $('[data-cancel]',s.el).onclick=s.close;
+    $('[data-oggi]',s.el).onclick=()=>{s.close();onDone(today())};
+    $('[data-pm]',s.el).onclick=()=>{const d=new Date(Y,M-2,1);Y=d.getFullYear();M=d.getMonth()+1;draw()};
+    $('[data-nm]',s.el).onclick=()=>{const d=new Date(Y,M,1);Y=d.getFullYear();M=d.getMonth()+1;draw()};
+    $$('[data-d]',s.el).forEach(b=>b.onclick=()=>{s.close();onDone(b.dataset.d)});
+  };
+  draw();
+}
+/* piante ordinate per specie (A-Z) e poi per nome (A-Z) */
+const plantSp=p=>p.speciesId==='altra'?(p.speciesAltra||'Altra specie'):(spec(p.speciesId)?.nome||'');
+const plantOrder=list=>[...list].sort((a,b)=>{const x=plantSp(a),y=plantSp(b);if(!x!==!y)return x?-1:1;return x.localeCompare(y,'it')||a.nome.localeCompare(b.nome,'it')});
+/* menu piante a scelta multipla */
+function pickPlants(title,list,sel,onDone){
+  const s=sheet({title,picker:true});const cur=new Set(sel);const ord=plantOrder(list);
+  let rows='',last=null;for(const p of ord){const sp=plantSp(p)||'Senza specie';if(sp!==last){rows+=`<div class="pl-sp">${esc(sp)}</div>`;last=sp}rows+=`<button type="button" class="pl-row" data-p="${p.id}" aria-pressed="${cur.has(p.id)}"><span>${esc(p.nome)}</span><span class="ck">${ic('check','sm')}</span></button>`}
+  s.el.innerHTML=`<div class="sh-head"><button class="linkbtn" data-cancel style="font-weight:500">Annulla</button><h2 class="grow">${esc(title)}</h2><button class="linkbtn" data-ok>Fine</button></div><div class="pl-list"><button type="button" class="pl-row" data-all aria-pressed="false"><span>Tutte le piante</span><span class="ck">${ic('check','sm')}</span></button>${rows||'<p class="muted small" style="padding:10px">Nessuna pianta</p>'}</div>`;
+  const sync=()=>{$$('[data-p]',s.el).forEach(b=>b.setAttribute('aria-pressed',cur.has(b.dataset.p)));$('[data-all]',s.el).setAttribute('aria-pressed',cur.size===ord.length&&ord.length>0)};sync();
+  $$('[data-p]',s.el).forEach(b=>b.onclick=()=>{const id=b.dataset.p;cur.has(id)?cur.delete(id):cur.add(id);sync()});
+  $('[data-all]',s.el).onclick=()=>{if(cur.size===ord.length)cur.clear();else ord.forEach(p=>cur.add(p.id));sync()};
+  $('[data-cancel]',s.el).onclick=s.close;
+  $('[data-ok]',s.el).onclick=()=>{s.close();onDone(ord.filter(p=>cur.has(p.id)).map(p=>p.id))};
 }
 /* campo "pick" generico dentro i form */
 function pickField(label,{value,display,onTap,placeholder='Scegli'}){
@@ -1443,21 +1485,21 @@ const gearBtn=()=>'';
 function bindGear(){}
 
 /* ================== VISTA: OGGI ================== */
-let farOn=lsGet('bonsai.far','0')==='1',farN=+lsGet('bonsai.farN','90');if(![90,180,365].includes(farN))farN=90;
-const FAR_OPT=[[90,'3 mesi'],[180,'6 mesi'],[365,'12 mesi']];
-function farCtl(n){return `<div class="card far-ctl"><label class="fs-row"><span>Mostra interventi più lontani<small>${farOn?`Nei prossimi ${FAR_OPT.find(o=>o[0]===farN)[1]}, in forma compatta.`:'Oltre i prossimi 30 giorni, in forma compatta.'}</small></span><span class="fs-switch"><input type="checkbox" id="farOn" ${farOn?'checked':''}><i></i></span></label>${farOn?`<div class="seg" role="group" aria-label="Periodo">${FAR_OPT.map(([v,l])=>`<button type="button" data-far="${v}" aria-selected="${v===farN}">${l}</button>`).join('')}</div>`:''}</div>`}
-function farSec(list){
+let farN=+lsGet('bonsai.farN','30');if(![30,90,180,365].includes(farN))farN=30;
+const FAR_OPT=[[30,'1 mese'],[90,'3 mesi'],[180,'6 mesi'],[365,'12 mesi']];
+function farSeg(){return `<div class="sec-title">Prossimi interventi</div><div class="seg" role="group" aria-label="Periodo da mostrare">${FAR_OPT.map(([v,l])=>`<button type="button" data-far="${v}" aria-selected="${v===farN}">${l}</button>`).join('')}</div>`}
+function compactSec(title,list){
   const g=groupTasks(list).sort((a,b)=>a.date.localeCompare(b.date));
   const nm=ids=>[...new Set(ids)].map(i=>S.plants.find(p=>p.id===i)?.nome).filter(Boolean);
   const dt=t=>t.until?MESI[parse(t.date).getMonth()].slice(0,3)+' '+String(parse(t.date).getFullYear()).slice(2):fmtDate(t.date,{short:true});
-  if(!farOn)return farCtl();
-  return farCtl()+(g.length?`<div class="sec-title">Più lontane<span class="count">${g.length}</span></div><div class="card far-list">${g.map(t=>{const n=nm(t.plantIds),one=t.plantIds.length===1?t.plantIds[0]:'';
-    return `<div class="far-row k-${t.kind}"${one?` data-fp="${one}" role="button" tabindex="0"`:''}><span class="far-ic" aria-hidden="true">${ic(taskIcon(t),'sm')}</span><span class="far-d">${esc(dt(t))}</span><span class="far-t">${esc(t.title)}</span><span class="far-o ${taskAuto(t)?'':'man'}" role="img" aria-label="${taskAuto(t)?'Automatico':'Manuale'}">${ic(taskAuto(t)?'gear':'edit','sm')}</span><span class="far-p">${t.garden?'Giardino':esc(n.slice(0,2).join(', ')+(n.length>2?' +'+(n.length-2):''))}</span></div>`}).join('')}</div>`:`<p class="muted small" style="margin:10px 2px">Nessun intervento in questo periodo.</p>`)}
+  if(!g.length)return `<p class="muted small" style="margin:10px 2px">Nessun intervento in questo periodo.</p>`;
+  return `<div class="sec-title" style="margin-top:14px">${title}<span class="count">${g.length}</span></div><div class="card far-list">${g.map(t=>{const n=nm(t.plantIds),one=t.plantIds.length===1?t.plantIds[0]:'';
+    return `<div class="far-row k-${t.kind}"${one?` data-fp="${one}" role="button" tabindex="0"`:''}><span class="far-ic" aria-hidden="true">${ic(taskIcon(t),'sm')}</span><span class="far-d">${esc(dt(t))}</span><span class="far-t">${esc(t.title)}</span><span class="far-o ${taskAuto(t)?'':'man'}" role="img" aria-label="${taskAuto(t)?'Automatico':'Manuale'}">${ic(taskAuto(t)?'gear':'edit','sm')}</span><span class="far-p">${t.garden?'Giardino':esc(n.slice(0,2).join(', ')+(n.length>2?' +'+(n.length-2):''))}</span></div>`}).join('')}</div>`}
 function vOggi(V){
   setHeader('Oggi',{acts:gearBtn()});bindGear();
-  const ag=agenda(farOn?farN:0); const d=new Date();
+  const ag=agenda(farN>30?farN:0); const d=new Date();
   const sec=(t,list,opt)=>{if(!list.length)return '';const g=groupTasks(list);return `<div class="sec-title">${t}<span class="count">${g.length}</span></div>${g.map(x=>taskCard(x,opt)).join('')}`};
-  const nothing=!ag.overdue.length&&!ag.tday.length&&!ag.month.length&&!ag.week.length&&!ag.later.length;
+  const nothing=!ag.overdue.length&&!ag.tday.length&&!ag.month.length&&!ag.week.length&&!ag.later.length&&!ag.far.length;
   const nTodo=groupTasks([...ag.overdue,...ag.tday]).length, nLate=groupTasks(ag.overdue).length, nToday=groupTasks(ag.tday).length, nMonth=groupTasks(ag.month).length;
   const nDone=new Set(Object.entries(S.done).filter(([,x])=>x&&x.status==='done'&&x.at===today()).map(([id,x])=>x.eventId||id)).size;
   const tot=nDone+nTodo, pr=tot?nDone/tot:1, [stg,stgSub]=stagione(d);
@@ -1466,11 +1508,11 @@ function vOggi(V){
      <div class="ring" role="img" aria-label="${tot?`${nDone} lavori fatti su ${tot}`:'Nessun lavoro per oggi'}"><svg viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="27"/><circle class="pr" cx="32" cy="32" r="27" data-p="${pr}"/></svg><b>${tot?`${nDone}/${tot}<small>fatti</small>`:'✓<small>libero</small>'}</b></div></section>
    ${DB.mode==='local'?'<p style="margin:8px 2px 0"><span class="tag warn">modalità prova: dati solo su questo dispositivo</span></p>':''}
    ${!S.plants.length?`<div class="card empty" style="margin-top:16px">${ic('tree')}<h2>Inizia dal tuo giardino</h2><p>Aggiungi la prima pianta: in base alla specie e allo stadio l'app prepara concimazioni, potature, trattamenti e rinvasi.</p><button class="btn primary" id="addFirst">${ic('plus')} Aggiungi una pianta</button></div>`:''}
-   ${sec('In ritardo',ag.overdue)}${sec('Oggi',ag.tday,{showDate:false})}${sec('Lavori del mese',ag.month)}${sec('Prossimi 7 giorni',ag.week)}${sec('Più avanti',ag.later)}${farSec(ag.far)}
+   ${sec('In ritardo',ag.overdue)}${sec('Oggi',ag.tday,{showDate:false})}${sec('Lavori del mese',ag.month)}${farSeg()}${farN===30?sec('Prossimi 7 giorni',ag.week).replace('class="sec-title"','class="sec-title" style="margin-top:14px"')+sec('Più avanti',ag.later):compactSec('Prossimi',[...ag.week,...ag.later,...ag.far])}
    ${S.plants.length&&nothing?`<div class="card empty">${ic('check')}<h2>Tutto in ordine</h2><p>Nessuna scadenza nei prossimi 30 giorni.</p></div>`:''}`;
   $('#addFirst')&&($('#addFirst').onclick=()=>openPlantForm());
   $$('[data-fp]',V).forEach(r=>r.onclick=()=>go('plant',r.dataset.fp));
-  {const fo=$('#farOn');if(fo)fo.onchange=()=>{farOn=fo.checked;lsSet('bonsai.far',farOn?'1':'0');const y=scrollY;render();scrollTo(0,y)};$$('[data-far]',V).forEach(b=>b.onclick=()=>{farN=+b.dataset.far;lsSet('bonsai.farN',String(farN));const y=scrollY;render();scrollTo(0,y)})}
+  {$$('[data-far]',V).forEach(b=>b.onclick=()=>{farN=+b.dataset.far;lsSet('bonsai.farN',String(farN));const y=scrollY;render();scrollTo(0,y)})}
   {const c=$('.ring .pr',V);if(c){const off=169.65*(1-(+c.dataset.p||0));if(vOggi._p!=null&&lastViewKey==='oggi/'){c.style.transition='none';c.style.strokeDashoffset=169.65*(1-vOggi._p);c.getBoundingClientRect();c.style.transition=''}requestAnimationFrame(()=>requestAnimationFrame(()=>c.style.strokeDashoffset=off));vOggi._p=+c.dataset.p||0}}
   if(window.__justDone){const el=V.querySelector(`[data-task="${CSS.escape(window.__justDone)}"]`);el&&el.classList.add('just-done');window.__justDone=null}
   bindTaskActions(V,groupTasks([...ag.overdue,...ag.tday,...ag.month,...ag.week,...ag.later]));
@@ -1756,14 +1798,12 @@ function openEventForm({plantId,fromTask,event,tipo}){
   const body=document.createElement('div');
   if(t)body.insertAdjacentHTML('beforeend',`<div class="alert info" style="margin-bottom:12px">${ic('check','sm')}<span>Registri: <b>${esc(t.title)}</b>. Al salvataggio la scadenza risulta fatta e l'intervento viene archiviato nel <b>Diario</b>.</span></div>`);
   const typeF=pickField('Tipo di intervento',{display:evType(f.type).l,onTap:()=>wheelPicker({title:'Tipo di intervento',cols:[{values:[...EVENTI.filter(e=>!['filo','filoVia'].includes(e.v)||e.v===f.type).map(e=>({v:e.v,l:e.l})),...tipiCustom().map(c=>({v:c.v,l:c.l})),{v:'__new',l:'＋ Nuovo tipo…'}],value:f.type,left:true}],onDone:([v])=>{if(v==='__new'){openTipoForm(null,c=>{f.type=c.v;f.chips=[];typeF.querySelector('button').setVal(c.l);drawDyn()});return}f.type=v;f.chips=[];typeF.querySelector('button').setVal(evType(v).l);drawDyn()}})});
-  const dateF=pickField('Data',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDate('Data',f.date,v=>{f.date=v;dateF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}));drawDateHint();typeof saveLbl==='function'&&saveLbl()})});
+  const dateF=pickField('Data',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDateCal('Data',f.date,v=>{f.date=v;dateF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}));drawDateHint();typeof saveLbl==='function'&&saveLbl()})});
   const dateHint=document.createElement('p');dateHint.className='small muted';dateHint.style.cssText='margin:-6px 4px 12px';
   const drawDateHint=()=>{dateHint.hidden=!!t||ed;dateHint.innerHTML=f.date>today()?ic('bell','sm')+' Data futura: sarà salvato come <b>promemoria</b> e comparirà in Cure.':'Data di oggi o passata: viene registrato come intervento <b>già fatto</b>.'};drawDateHint();
-  const plantsBox=document.createElement('div');plantsBox.className='field';
-  const drawPlants=()=>{const act=S.plants.filter(p=>!p.archiviata||f.plantIds.includes(p.id));plantsBox.innerHTML=`<span class="lab">Piante (${f.plantIds.length})</span><div class="row wrap" style="gap:6px">${act.map(p=>`<button type="button" class="chip" data-pp="${p.id}" aria-pressed="${f.plantIds.includes(p.id)}">${esc(p.nome)}</button>`).join('')}${act.length>2?`<button type="button" class="chip" data-all>${f.plantIds.length===act.length?'Nessuna':'Tutte'}</button>`:''}</div>`;
-    $$('[data-pp]',plantsBox).forEach(b=>b.onclick=()=>{const id=b.dataset.pp;f.plantIds=f.plantIds.includes(id)?f.plantIds.filter(x=>x!==id):[...f.plantIds,id];drawPlants()});
-    $('[data-all]',plantsBox)&&($('[data-all]',plantsBox).onclick=()=>{f.plantIds=f.plantIds.length===act.length?[]:act.map(p=>p.id);drawPlants()})};
-  drawPlants();
+  const plantsAct=()=>S.plants.filter(p=>!p.archiviata||f.plantIds.includes(p.id));
+  const plantsTxt=()=>{const n=f.plantIds.length,a=plantsAct().length;return !n?'':n===1?(S.plants.find(p=>p.id===f.plantIds[0])?.nome||'1 pianta'):(n===a&&a>2?`Tutte (${n})`:`${n} piante`)};
+  const plantsF=pickField('Piante',{display:plantsTxt(),placeholder:'Scegli le piante',onTap:()=>pickPlants('Piante',plantsAct(),f.plantIds,ids=>{f.plantIds=ids;plantsF.querySelector('button').setVal(plantsTxt())})});
   const dyn=document.createElement('div');
   const drawDyn=()=>{
     dyn.innerHTML='';const et=evType(f.type);
@@ -1789,7 +1829,7 @@ function openEventForm({plantId,fromTask,event,tipo}){
   tail.innerHTML=`<label class="field"><span class="lab">Note (come l'hai fatto, cosa hai notato)</span><textarea class="input" id="eNote" placeholder="es. potato sopra la seconda coppia di foglie, tolti i rami incrociati">${esc(f.note||'')}</textarea></label>
    ${ed?'':`<button type="button" class="btn block" id="ePh">${ic('camera','sm')} Aggiungi una foto</button><div id="ePhPrev" class="small muted" style="margin-top:6px"></div>`}
    ${ed?`<button type="button" class="btn sm danger" id="eDel" style="margin-top:8px">${ic('trash','sm')} Elimina intervento</button>`:''}`;
-  body.append(typeF,dateF,dateHint,plantsBox,dyn,tail);
+  body.append(plantsF,typeF,dateF,dateHint,dyn,tail);
   const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';foot.innerHTML=`<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
   const saveLbl=()=>{$('[data-s]',foot).innerHTML=ic('check','sm')+' '+((t||(!ed&&f.date<=today()))?'Salva nel Diario':(!ed?'Salva promemoria':'Salva'))};saveLbl();
   const s=sheet({title:t?'Segna come fatto':ed?'Modifica intervento':'Nuovo intervento',body,foot});
@@ -1823,7 +1863,7 @@ function openReminderForm({plantId,reminder}){
   const body=document.createElement('div');
   body.innerHTML=`<label class="field"><span class="lab">Cosa devo ricordarti?</span><input class="input" id="rT" value="${esc(f.title)}" placeholder="es. Togliere il filo dal ramo basso"></label>`;
   const typeF=pickField('Tipo',{display:evType(f.evType).l,onTap:()=>wheelPicker({title:'Tipo',cols:[{values:[...EVENTI.map(e=>({v:e.v,l:e.l})),...tipiCustom().map(c=>({v:c.v,l:c.l}))],value:f.evType,left:true}],onDone:([v])=>{f.evType=v;typeF.querySelector('button').setVal(evType(v).l)}})});
-  const dF=pickField('Quando',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDate('Quando',f.date,v=>{f.date=v;dF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}))})});
+  const dF=pickField('Quando',{display:fmtDate(f.date,{year:true,wd:true}),onTap:()=>pickDateCal('Quando',f.date,v=>{f.date=v;dF.querySelector('button').setVal(fmtDate(v,{year:true,wd:true}))})});
   const units=[{v:'d',l:'giorni'},{v:'w',l:'settimane'},{v:'m',l:'mesi'}];
   const repTxt=()=>f.every?`Ogni ${f.every} ${units.find(u=>u.v===f.unit).l}`:'Una volta sola';
   const rF=pickField('Ripeti',{display:repTxt(),onTap:()=>wheelPicker({title:'Ripeti',cols:[{values:[{v:0,l:'Mai'},...Array.from({length:30},(_,i)=>({v:i+1,l:'ogni '+(i+1)}))],value:f.every,label:'Frequenza'},{values:units,value:f.unit,label:'Unità'}],onDone:([e,u])=>{f.every=e;f.unit=u;rF.querySelector('button').setVal(repTxt())}})});
@@ -2469,9 +2509,9 @@ function updSide(){const fb=DB&&DB.mode==='firebase';const e=$('#sideEmail');if(
     <div class="sync-box" id="sideSyncBox" hidden><p class="sync-h">Connesso a</p><div class="sync-acct"><b id="sideSyncNome">Firebase</b><small id="sideSyncMail"></small></div><button type="button" class="sync-ora" id="sideSyncOra">Sincronizza adesso</button><p class="sync-foot" id="sideSyncUltima" hidden></p></div>
     <button type="button" class="side-row" id="sideSyncRow" data-go="sync">${ic('cloud')}<span>Sincronizzazione<small id="sideSync"></small></span></button>
    </div>
+   <div class="side-card"><button type="button" class="side-row" data-go="set">${ic('gear')}<span>Impostazioni</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="prodotti">${ic('flask')}<span>Prodotti</span></button><button type="button" class="side-row" data-go="guida">${ic('book')}<span>Guida e schede</span></button><button type="button" class="side-row" data-go="strumenti">${ic('wire')}<span>Strumenti</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="sync">${ic('save')}<span>Sincronizzazione e Backup</span></button></div>
-   <div class="side-card"><button type="button" class="side-row" data-go="set">${ic('gear')}<span>Impostazioni</span></button></div>
    <div class="side-card"><button type="button" class="side-row" data-go="caffe">${ic('coffee')}<span>Offrimi un caffè<small>Sostieni l'app con una donazione</small></span></button></div>
    <p class="side-version" data-version>${esc($('#versione').textContent)}</p>`;
   const sl=$('#logoutSlide'),ml=$('#sideLogout');

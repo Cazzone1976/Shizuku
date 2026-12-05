@@ -1,0 +1,23 @@
+DA VERIFICARE - Shizuku (bonsai)
+Data: 05/12/2026
+
+1) Impostazioni > "Controllo del filo dopo"
+   Verificare se questa voce serve ancora oppure toglierla.
+
+   Cosa fa oggi:
+   - Il valore (default 8 settimane) decide dopo quante settimane
+     dall'ultima applicazione del filo compare l'avviso automatico
+     "Controlla il filo".
+   - L'avviso si ripete ogni 4 settimane finche' non si registra la rimozione.
+   - Lavora insieme alla sezione Filo della scheda pianta: salvando un filo
+     si crea l'evento nel diario e da quella data parte il conteggio.
+   - E' diverso da "Rimuovere il filo" (rimozione prevista, default 90 giorni).
+
+   Se si decide di toglierlo:
+   - eliminare la riga #sWire e il suo handler nelle Impostazioni
+   - eliminare il blocco "controllo filo" in buildTasks
+   - eliminare il suggerimento collegato (circa riga 1785)
+   - aumentare la cache del service worker (bonsai-v48), testare, pubblicare
+   Resterebbe solo l'avviso di scadenza "Rimuovere il filo".
+
+Decisione: [ ] lasciare   [ ] togliere
