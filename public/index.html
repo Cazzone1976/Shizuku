@@ -165,6 +165,35 @@ nav.tabs .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--
 .mgrid{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .mgrid table{border-collapse:separate;border-spacing:2px;font-size:.74rem;min-width:560px;width:100%}
 .mgrid th{font-weight:700;color:var(--muted);padding:2px}
+.pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin:4px 0 10px}.pstats button{border:0;background:var(--card);color:var(--fg);font:inherit;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:84px;justify-content:center}.pstats svg.i{color:var(--primary);width:20px;height:20px}.pstats b{font-size:1.2rem;line-height:1.2;font-family:var(--font-h)}.pstats small{color:var(--muted);font-size:.78rem}
+.pg-pick{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--soft);color:var(--primary);font-weight:700;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-main{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:4/3;background:var(--soft);touch-action:pan-y}
+.pg-main img{width:100%;height:100%;object-fit:cover;display:block}
+.pg-ov{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;padding:30px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff}
+.pg-date{flex:1;font-weight:700;font-size:1.05rem}
+.pg-pill{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(255,255,255,.22);backdrop-filter:blur(6px);color:#fff;font-weight:600;border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer}
+.pg-pill.sq{width:40px;padding:0;justify-content:center}
+.pg-th{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px}
+.pg-th button{flex:0 0 auto;width:62px;height:62px;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;background:var(--soft);cursor:pointer}
+.pg-th button.on{border-color:var(--primary)}
+.pg-th img{width:100%;height:100%;object-fit:cover;display:block}
+.pg-h{font-size:1.08rem;font-weight:700;margin:0 0 4px}
+.pg-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.pg-cmp button{border:0;padding:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.pg-cmp .im{border-radius:14px;overflow:hidden;aspect-ratio:3/4;background:var(--soft)}
+.pg-cmp img{width:100%;height:100%;object-fit:cover;display:block}
+.pg-cmp b{display:block;margin-top:6px}
+.pg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pg-grid button{border:2px solid transparent;border-radius:12px;padding:0;background:var(--soft);overflow:hidden;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.pg-grid button.on{border-color:var(--primary)}
+.pg-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.pg-grid small{display:block;padding:4px 6px;font-size:.72rem}
+.mini{display:flex;align-items:flex-end;gap:4px;height:72px;margin-top:6px}
+.mini i{flex:1;background:var(--primary);border-radius:4px 4px 0 0;min-height:3px}
+.mini-l{display:flex;gap:4px;margin-top:4px;font-size:.62rem;color:var(--muted)}
+.mini-l span{flex:1;text-align:center}
+.pg-sub{display:flex;gap:14px;font-size:.85rem;color:var(--muted);margin:2px 0 6px}
+.pg-sub i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .mgrid td{height:28px;border-radius:6px;background:var(--soft);text-align:center;font-weight:700}
 .mgrid td.lbl{background:none;text-align:left;font-weight:600;font-size:.8rem;white-space:nowrap;padding-right:6px;color:var(--fg)}
 .mgrid td.on{background:color-mix(in srgb,var(--kc) 75%,transparent);color:#fff}
@@ -901,6 +930,12 @@ const P = {
  plus:'<path d="M12 5v14M5 12h14"/>', back:'<path d="m15 18-6-6 6-6"/>', chev:'<path d="m9 18 6-6-6-6"/>', down:'<path d="m6 9 6 6 6-6"/>',
  x:'<path d="M18 6 6 18M6 6l12 12"/>', check:'<path d="M20 6 9 17l-5-5"/>', gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>', edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/>', trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+ hourglass:'<path d="M6 2h12M6 22h12M7 2v4.5a5 5 0 0 0 2 4l1.5 1.5-1.5 1.5a5 5 0 0 0-2 4V22M17 2v4.5a5 5 0 0 1-2 4L13.5 12l1.5 1.5a5 5 0 0 1 2 4V22"/>',
+ heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+ ruler:'<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+ trunk:'<path d="M9 3c0 4 1 5 1 9s-2 5-3 9h10c-1-4-3-5-3-9s1-5 1-9"/>',
+ expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+ chevd:'<path d="m6 9 6 6 6-6"/>',
  camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z"/><circle cx="12" cy="13" r="3.5"/>',
  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
@@ -1316,19 +1351,20 @@ function choosePhoto(cb){const inp=document.createElement('input');inp.type='fil
   const run=cap=>{if(cap)inp.setAttribute('capture','environment');else inp.removeAttribute('capture');inp.onchange=async()=>{const f=inp.files[0];if(!f)return;s.close();toast('Elaboro la foto…');try{cb(await compress(f))}catch(e){toast('Foto non leggibile')}};inp.click()};
   $('[data-cam]',s.el).onclick=()=>run(true);$('[data-gal]',s.el).onclick=()=>run(false);
 }
-async function savePhoto(plantId,{data,thumb},caption='',date=today(),eventId=null,kind=''){
-  const id=uid(); await DB.set('photos',id,{plantId,data,thumb,caption,date,eventId,...(kind?{kind}:{})});
+async function savePhoto(plantId,{data,thumb},caption='',date=today(),eventId=null,kind='',angle=''){
+  const id=uid(); await DB.set('photos',id,{plantId,data,thumb,caption,date,eventId,...(kind?{kind}:{}),...(angle?{angolo:angle}:{})});
   const p=S.plants.find(x=>x.id===plantId); if(p&&!p.cover&&kind!=='vaso'){await DB.set('plants',p.id,{...strip(p),cover:thumb})}
   delete S.photos[plantId]; return id;
 }
 const strip=o=>{const c={...o};delete c.id;return c};
-function photoMeta(cb){const body=document.createElement('div');let kind='';
-  body.innerHTML=`<label class="field"><span class="lab">Didascalia (facoltativa)</span><input class="input" id="phCap" maxlength="120" placeholder="es. Dopo la potatura di struttura" autocomplete="off"></label><div class="seg" role="group" aria-label="Soggetto della foto">${[['','Pianta'],['vaso','Vaso']].map(([k,l])=>`<button type="button" data-k="${k}" aria-selected="${k===''}">${l}</button>`).join('')}</div>`;
+function photoMeta(cb){const body=document.createElement('div');let kind='',angle='fronte';
+  body.innerHTML=`<label class="field"><span class="lab">Didascalia (facoltativa)</span><input class="input" id="phCap" maxlength="120" placeholder="es. Dopo la potatura di struttura" autocomplete="off"></label><div class="seg" role="group" aria-label="Soggetto della foto">${[['','Pianta'],['vaso','Vaso']].map(([k,l])=>`<button type="button" data-k="${k}" aria-selected="${k===''}">${l}</button>`).join('')}</div><div class="lab" style="margin:12px 2px 0;font-weight:600">Angolazione</div><div class="seg" role="group" aria-label="Angolazione">${ANGOLI.map(a=>`<button type="button" data-a="${a.v}" aria-selected="${a.v==='fronte'}">${a.l}</button>`).join('')}</div>`;
   const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';foot.innerHTML=`<button class="btn grow" data-c>Senza didascalia</button><button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
   const s=sheet({title:'Dettagli della foto',body,foot});
   $$('[data-k]',body).forEach(b=>b.onclick=()=>{kind=b.dataset.k;$$('[data-k]',body).forEach(x=>x.setAttribute('aria-selected',String(x===b)))});
-  $('[data-c]',foot).onclick=()=>{s.close();cb({caption:'',kind})};
-  $('[data-s]',foot).onclick=()=>{const c=$('#phCap',body).value.trim();s.close();cb({caption:c,kind})};
+  $$('[data-a]',body).forEach(b=>b.onclick=()=>{angle=b.dataset.a;$$('[data-a]',body).forEach(x=>x.setAttribute('aria-selected',String(x===b)))});
+  $('[data-c]',foot).onclick=()=>{s.close();cb({caption:'',kind,angle})};
+  $('[data-s]',foot).onclick=()=>{const c=$('#phCap',body).value.trim();s.close();cb({caption:c,kind,angle})};
 }
 function editCaption(p,done){const body=document.createElement('div');body.innerHTML=`<label class="field"><span class="lab">Didascalia</span><input class="input" id="phCap" maxlength="120" value="${esc(p.caption||'')}" autocomplete="off"></label>`;
   const foot=document.createElement('div');foot.style.cssText='display:flex;gap:10px;width:100%';foot.innerHTML=`<button class="btn grow" data-c>Annulla</button><button class="btn primary grow" data-s>${ic('check','sm')} Salva</button>`;
@@ -1550,6 +1586,11 @@ async function vPlant(V,id){
   const evs=S.events.filter(e=>(e.plantIds||[]).includes(id)).sort((a,b)=>b.date.localeCompare(a.date)||String(b.created||'').localeCompare(String(a.created||'')));
   const td=today(); const upcoming=groupTasks(buildTasks(addDays(td,-20),addDays(td,120)).filter(t=>t.plantIds.includes(id)&&!isDone(t)&&!isSkip(t)&&(t.until?t.until>=td:t.date>=addDays(td,-20))));
   const lr=lastRepot(p);
+  const phs=await photosOf(id).catch(()=>[]);const ms=[...(p.misure||[])].reverse();const mH=ms.find(m=>m.altezza!=null),mW=ms.find(m=>m.larghezza!=null);
+  const nz=v=>v!=null&&v!==''&&!isNaN(+v)&&+v>0;const hgt=mH?mH.altezza:p.altezza,wid=mW?mW.larghezza:null;
+  const fmtN=n=>String(Math.round(n*10)/10).replace('.',',');
+  const stat=(i,v,l)=>`<button type="button" data-stat>${ic(i)}<b>${v}</b><small>${l}</small></button>`;
+  const pstats=`<div class="pstats">${stat('hourglass',nz(p.eta)?p.eta+(+p.eta===1?' anno':' anni'):'—','Età')}${stat('heart',p.salute!=null&&p.salute!==''?esc(p.salute)+'/10':'—','Salute')}${stat('ruler',nz(hgt)?fmtN(+hgt)+' cm':'—','Altezza')}${stat('ruler',nz(wid)?fmtN(+wid)+' cm':'—','Larghezza')}${stat('trunk',nz(p.tronco)?fmtN(+p.tronco)+' cm':'—','Tronco ⌀')}${stat('camera',phs.length,'Foto')}</div>`;
   V.innerHTML=`<div class="hero ${p.cover?'':'noimg'}" ${p.cover?`style="background-image:url('${p.cover}')"`:''}>${p.cover?'':`${LEAF}${LEAF.replace('class="deco"','class="deco d2"')}<span class="hero-ini" aria-hidden="true">${esc((p.nome||'?').trim().charAt(0).toUpperCase())}</span>`}<div class="ov">${p.cover?`<h2>${esc(p.nome)}</h2>`:''}<div>${esc(s?.nome||p.speciesAltra||'')}${s?.sottotitolo?' ('+esc(s.sottotitolo)+')':''}</div></div></div>
   <div class="qa-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px">
     <button class="btn block" id="qaCura">${ic('sprout','sm')} Aggiungi cura</button>
@@ -1557,17 +1598,19 @@ async function vPlant(V,id){
     <button class="btn block" id="qaFilo">${ic('wire','sm')} Aggiungi filo</button>
     <button class="btn block" id="qaMisura">${ic('plus','sm')} Aggiungi misura</button>
   </div>
+  ${pstats}
   <div class="row wrap" style="margin:0 0 4px;gap:8px">
     <button class="btn sm" id="addRem">${ic('bell','sm')} Promemoria</button>
   </div>
   <div class="seg s5" role="tablist">${[['diario','Diario'],['foto','Foto'],['scadenze','Scadenze'],['saltati','Saltati'],['info','Scheda']].map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${plantTab===k}">${l}</button>`).join('')}</div>
   <div id="ptab"></div>`;
   $$('[data-t]',V).forEach(b=>b.onclick=()=>{plantTab=b.dataset.t;vPlant(V,id)});
-  $('#addPh').onclick=()=>choosePhoto(ph=>photoMeta(async m=>{await savePhoto(id,ph,m.caption,today(),null,m.kind);toast('Foto salvata');plantTab='foto';render()}));
+  $('#addPh').onclick=()=>choosePhoto(ph=>photoMeta(async m=>{await savePhoto(id,ph,m.caption,today(),null,m.kind,m.angle);toast('Foto salvata');plantTab='foto';render()}));
   $('#addRem').onclick=()=>openReminderForm({plantId:id});
   $('#qaCura').onclick=()=>openEventForm({plantId:id,tipo:'concime'});
   $('#qaFilo').onclick=()=>openWireForm(p);
   $('#qaMisura').onclick=()=>openMeasureForm(p);
+  $$('[data-stat]',V).forEach(b=>b.onclick=()=>openPlantForm(p));
   const T=$('#ptab');
   if(plantTab==='diario'){
     T.innerHTML=evs.length?`<div class="timeline" style="margin-top:14px">${evs.map(e=>{const et=evType(e.type);const pr=e.productId?prod(e.productId):null;return `<div class="tl k-${et.v==='concime'?'concime':et.v==='trattamento'?'trattamento':'lavoro'}"><div class="card" data-ev="${e.id}" style="cursor:pointer"><div class="row"><span style="color:var(--kc)">${ic(et.icon)}</span><b class="grow">${esc(et.l)}</b><span class="tag">${fmtDate(e.date,{short:true,year:e.date.slice(0,4)!==td.slice(0,4)})}</span></div>
@@ -1790,8 +1833,7 @@ function exportICS(){
 }
 
 /* ================== VISTA: STATISTICHE ================== */
-function vStats(V){
-  setHeader('Statistiche',{backBtn:true});
+function gardenHTML(){
   const att=S.plants.filter(p=>!p.archiviata),arch=S.plants.length-att.length,td=today();
   const count=(arr,f)=>{const m={};arr.forEach(x=>{const k=f(x);m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))};
   const bars=rows=>{if(!rows.length)return `<p class="muted small">Ancora nessun dato.</p>`;const max=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,n])=>`<div class="bar-row"><span class="bar-l">${esc(l)}</span><span class="bar-t"><i style="width:${Math.max(4,n/max*100)}%"></i></span><b>${n}</b></div>`).join('')}</div>`};
@@ -1801,11 +1843,109 @@ function vStats(V){
   const mesi=[];for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mesi.push([d.getFullYear()+'-'+pad(d.getMonth()+1),MESI[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2)])}
   const perMese=mesi.map(([k,l])=>[l,S.events.filter(e=>(e.date||'').slice(0,7)===k).length]);
   const tile=(n,l)=>`<div class="stat-tile"><b>${n}</b><span>${l}</span></div>`;
-  V.innerHTML=`<div class="stat-tiles">${tile(att.length,'Piante attive')}${tile(arch,'Archiviate')}${tile(S.events.length,'Interventi registrati')}${tile(next30,'Scadenze in 30 giorni')}${ages.length?tile(Math.round(ages.reduce((a,b)=>a+b,0)/ages.length),'Età media (anni)'):''}${sal.length?tile((sal.reduce((a,b)=>a+b,0)/sal.length).toFixed(1),'Salute media (su 10)'):''}</div>
+  return `<div class="stat-tiles">${tile(att.length,'Piante attive')}${tile(arch,'Archiviate')}${tile(S.events.length,'Interventi registrati')}${tile(next30,'Scadenze in 30 giorni')}${ages.length?tile(Math.round(ages.reduce((a,b)=>a+b,0)/ages.length),'Età media (anni)'):''}${sal.length?tile((sal.reduce((a,b)=>a+b,0)/sal.length).toFixed(1),'Salute media (su 10)'):''}</div>
   <div class="sec-title">Per specie</div><div class="card">${bars(count(att,p=>spec(p.speciesId)?.nome||p.speciesAltra||'Non indicata'))}</div>
   <div class="sec-title">Per stadio</div><div class="card">${bars(count(att,p=>STADI.find(x=>x.v===p.stadio)?.l||'Non indicato'))}</div>
   <div class="sec-title">Interventi negli ultimi 12 mesi</div><div class="card">${S.events.length?bars(perMese.map(([l,n])=>[l,n]).filter(r=>true)):bars([])}</div>
   <div class="sec-title">Per tipo di intervento</div><div class="card">${bars(count(S.events,e=>evType(e.type).l).slice(0,10))}</div>`;
+}
+
+/* ================== VISTA: PROGRESSI ================== */
+let progPid=null,progIdx=0,progCmp=[null,null];
+const ANGOLI=[{v:'fronte',l:'Fronte'},{v:'destra',l:'Destra'},{v:'dietro',l:'Dietro'},{v:'sinistra',l:'Sinistra'}];
+const angL=v=>ANGOLI.find(a=>a.v===v)?.l||'Fronte';
+const stagFoto=d=>{const m=+d.slice(5,7);return m>=3&&m<=5?'Primavera':m>=6&&m<=8?'Estate':m>=9&&m<=11?'Autunno':'Inverno'};
+const daysAgo=d=>Math.round((parse(today())-parse(d))/864e5);
+function progChart(series){
+  const W=320,H=150,pl=36,pr=10,pt=10,pb=24,all=series.flatMap(x=>x.pts);
+  const t0=Math.min(...all.map(a=>a[0])),t1=Math.max(...all.map(a=>a[0]));
+  let v0=Math.min(...all.map(a=>a[1])),v1=Math.max(...all.map(a=>a[1]));const pd=(v1-v0||1)*.2;v0=Math.max(0,v0-pd);v1+=pd;
+  const X=t=>pl+(t1===t0?(W-pl-pr)/2:(t-t0)/(t1-t0)*(W-pl-pr)),Y=v=>pt+(1-(v-v0)/(v1-v0))*(H-pt-pb);
+  const fn=n=>String(Math.round(n*10)/10).replace('.',',');
+  let g='';for(let k=0;k<3;k++){const v=v0+(v1-v0)*k/2,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--border)"/><text x="${pl-5}" y="${y+3}" text-anchor="end" font-size="10" fill="var(--muted)">${fn(v)}</text>`}
+  const lines=series.map(x=>`<polyline fill="none" stroke="${x.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${x.pts.map(a=>X(a[0])+','+Y(a[1])).join(' ')}"/>`+x.pts.map(a=>`<circle cx="${X(a[0])}" cy="${Y(a[1])}" r="3.5" fill="${x.c}"/>`).join('')).join('');
+  const dd=t=>fmtDate(new Date(t).toISOString().slice(0,10),{short:true,year:true});
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Grafico di crescita">${g}${lines}<text x="${pl}" y="${H-6}" font-size="10" fill="var(--muted)">${dd(t0)}</text>${t1>t0?`<text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="10" fill="var(--muted)">${dd(t1)}</text>`:''}</svg>`;
+}
+async function vStats(V){
+  const att=S.plants.filter(p=>!p.archiviata);
+  if(!att.length){setHeader('Progressi');V.innerHTML=`<p class="muted" style="margin:14px 2px">Aggiungi una pianta per seguirne i progressi.</p>`+gardenHTML();return}
+  if(!att.some(x=>x.id===progPid)){progPid=att[0].id;progIdx=0;progCmp=[null,null]}
+  const p=att.find(x=>x.id===progPid);
+  setHeader('Progressi',{acts:`<button type="button" class="pg-pick" id="pgPick" aria-label="Scegli l’albero">${esc(p.nome)} ${ic('chevd','sm')}</button>`});
+  const all=await photosOf(p.id).catch(()=>[]);
+  if(route.name!=='statistiche'||progPid!==p.id)return;
+  const list=all.filter(x=>x.kind!=='vaso');
+  progIdx=Math.max(0,Math.min(progIdx,list.length-1));
+  const cur=list[progIdx];
+  const addBtn=`<button class="btn block" id="pgAdd" style="margin-top:10px">${ic('camera','sm')} Nuova foto</button>`;
+  const photoCard=list.length?`<div class="card"><div class="pg-main" id="pgMain"><img src="${cur.data}" alt="${esc(cur.caption||'Foto di '+p.nome)}"><div class="pg-ov"><span class="pg-date">${fmtDate(cur.date,{year:true})}</span><button type="button" class="pg-pill" id="pgAng" aria-label="Cambia angolazione">${ic('eye','sm')} ${angL(cur.angolo)}</button><button type="button" class="pg-pill sq" id="pgFull" aria-label="Schermo intero">${ic('expand','sm')}</button></div></div><div class="pg-th">${list.map((x,i)=>`<button type="button" data-th="${i}" class="${i===progIdx?'on':''}" aria-label="Foto del ${fmtDate(x.date,{year:true})}"><img src="${x.thumb||x.data}" alt=""></button>`).join('')}</div>${addBtn}</div>`
+   :`<div class="card"><p class="muted" style="margin:0">Nessuna foto per ${esc(p.nome)}. Scatta la prima: le foto successive, dalla stessa angolazione, mostreranno come cambia l’albero.</p>${addBtn}</div>`;
+
+  // crescita
+  const nz=v=>v!=null&&v!==''&&!isNaN(+v)&&+v>0;
+  const ms=[...(p.misure||[])].filter(m=>m.date).sort((a,b)=>a.date.localeCompare(b.date));
+  const hs=ms.filter(m=>nz(m.altezza)),ws=ms.filter(m=>nz(m.larghezza));
+  const fN=n=>String(Math.round(n*10)/10).replace('.',',');
+  let growth;
+  if(hs.length>=2||ws.length>=2){
+    const ser=[];if(hs.length>=2)ser.push({c:'var(--primary)',pts:hs.map(m=>[parse(m.date).getTime(),+m.altezza])});if(ws.length>=2)ser.push({c:'var(--accent)',pts:ws.map(m=>[parse(m.date).getTime(),+m.larghezza])});
+    const base=hs.length>=2?hs:ws,a=base[0],b=base[base.length-1],val=hs.length>=2?'altezza':'larghezza',k=hs.length>=2?'altezza':'larghezza';
+    const dv=+b[k]-+a[k],mesi=(parse(b.date)-parse(a.date))/864e5/30.44;
+    const sign=n=>(n>0?'+':n<0?'−':'')+fN(Math.abs(n));
+    growth=`<div class="pg-sub">${hs.length>=2?`<span><i style="background:var(--primary)"></i>Altezza</span>`:''}${ws.length>=2?`<span><i style="background:var(--accent)"></i>Larghezza</span>`:''}</div>${progChart(ser)}<div class="stat-tiles" style="margin-top:10px"><div class="stat-tile"><b>${sign(dv)} cm</b><span>${val} dal ${fmtDate(a.date,{short:true,year:true})}</span></div><div class="stat-tile"><b>${mesi>=.1?sign(dv/mesi)+' cm':'—'}</b><span>al mese in media</span></div>${mesi>=1?`<div class="stat-tile"><b>${sign(dv/mesi*12)} cm</b><span>all’anno (stima)</span></div>`:''}<div class="stat-tile"><b>${base.length}</b><span>misure registrate</span></div></div>`;
+  } else growth=`<p class="muted small" style="margin:0 0 10px">Servono almeno due misure di altezza o larghezza, registrate in date diverse, per calcolare la crescita.${ms.length?` Ne hai ${ms.length}.`:''}</p><button class="btn block" id="pgMis">${ic('plus','sm')} Aggiungi misura</button>`;
+
+  // confronto
+  let cmp;
+  if(list.length>=2){
+    const byId=id=>list.find(x=>x.id===id);
+    let B=byId(progCmp[1])||list[0];
+    let A=byId(progCmp[0]);
+    if(!A||A.id===B.id){const ang=B.angolo||'fronte';A=list.find(x=>x.id!==B.id&&(x.angolo||'fronte')===ang&&stagFoto(x.date)!==stagFoto(B.date))||list[list.length-1];if(A.id===B.id)A=list.find(x=>x.id!==B.id)}
+    progCmp=[A.id,B.id];
+    const cell=(x,k,t)=>`<button type="button" data-cmp="${k}" aria-label="${t}: cambia foto"><div class="im"><img src="${x.data}" alt=""></div><b>${t}</b><span class="small muted">${fmtDate(x.date,{short:true,year:true})} · ${stagFoto(x.date)} · ${angL(x.angolo)}</span></button>`;
+    cmp=`<p class="small muted" style="margin:0">Tocca una foto per sceglierne un’altra. Per un confronto onesto usa la stessa angolazione.</p><div class="pg-cmp">${cell(A,0,'Prima')}${cell(B,1,'Dopo')}</div>`;
+  } else cmp=`<p class="muted small" style="margin:0">Servono almeno due foto per confrontarle, meglio se della stessa angolazione e di stagioni diverse.</p>`;
+
+  // cure
+  const ev=S.events.filter(e=>(e.plantIds||[]).includes(p.id));
+  let care;
+  if(!ev.length)care=`<p class="muted small" style="margin:0">Nessun intervento registrato per questa pianta.</p>`;
+  else{
+    const lastD=ev.map(e=>e.date).sort().pop(),n90=ev.filter(e=>e.date&&daysAgo(e.date)<=90&&daysAgo(e.date)>=0).length;
+    const mesi=[];for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);mesi.push([d.getFullYear()+'-'+pad(d.getMonth()+1),MESI3[d.getMonth()]])}
+    const cn=mesi.map(([k])=>ev.filter(e=>(e.date||'').slice(0,7)===k).length),mx=Math.max(1,...cn);
+    const types={};ev.forEach(e=>{const t=types[e.type]||(types[e.type]={n:0,last:''});t.n++;if((e.date||'')>t.last)t.last=e.date});
+    const rows=Object.entries(types).sort((a,b)=>b[1].n-a[1].n).slice(0,8);
+    care=`<div class="stat-tiles"><div class="stat-tile"><b>${ev.length}</b><span>interventi in tutto</span></div><div class="stat-tile"><b>${n90}</b><span>negli ultimi 90 giorni</span></div><div class="stat-tile"><b>${daysAgo(lastD)===0?'oggi':daysAgo(lastD)+' g fa'}</b><span>ultimo intervento</span></div></div>
+    <div class="sec-title" style="margin-top:14px">Ultimi 12 mesi</div><div class="mini">${cn.map(n=>`<i style="height:${n?Math.max(6,n/mx*100):4}%;${n?'':'opacity:.25'}" title="${n}"></i>`).join('')}</div><div class="mini-l">${mesi.map(m=>`<span>${m[1].slice(0,1)}</span>`).join('')}</div>
+    <div class="sec-title" style="margin-top:14px">Per tipo</div>${rows.map(([t,o])=>`<div class="tl-r"><span>${esc(evType(t).l)} <span class="muted small">· ultimo ${fmtDate(o.last,{short:true,year:true})}</span></span><b>${o.n}</b></div>`).join('')}`;
+  }
+
+  V.innerHTML=`${photoCard}
+  <div class="sec-title">Crescita</div><div class="card">${growth}</div>
+  <div class="sec-title">Confronto tra foto</div><div class="card">${cmp}</div>
+  <div class="sec-title">Cure di ${esc(p.nome)}</div><div class="card">${care}</div>
+  <div class="sec-title">Tutto il giardino</div>${gardenHTML()}`;
+
+  // eventi
+  $('#pgPick').onclick=()=>{const body=document.createElement('div');body.innerHTML=`<div class="stack">${att.map(x=>`<button type="button" class="btn block${x.id===p.id?' primary':''}" data-pp="${x.id}">${esc(x.nome)}</button>`).join('')}</div>`;
+    const sh=sheet({title:'Scegli l’albero',body});$$('[data-pp]',sh.el).forEach(b=>b.onclick=()=>{progPid=b.dataset.pp;progIdx=0;progCmp=[null,null];sh.close();render()})};
+  const addPh=()=>choosePhoto(ph=>photoMeta(async m=>{await savePhoto(p.id,ph,m.caption,today(),null,m.kind,m.angle);toast('Foto salvata');progIdx=0;render()}));
+  $('#pgAdd')&&($('#pgAdd').onclick=addPh);
+  $('#pgMis')&&($('#pgMis').onclick=()=>openMeasureForm(p));
+  if(cur){
+    $$('[data-th]',V).forEach(b=>b.onclick=()=>{progIdx=+b.dataset.th;render()});
+    $('#pgFull').onclick=()=>viewPhoto(list,progIdx);
+    $('#pgAng').onclick=async()=>{const i=ANGOLI.findIndex(a=>a.v===(cur.angolo||'fronte')),nx=ANGOLI[(i+1)%ANGOLI.length].v;
+      try{await DB.set('photos',cur.id,{...strip(cur),angolo:nx});cur.angolo=nx;const y=scrollY;render();scrollTo(0,y)}catch(e){console.error(e);toast('Angolazione non salvata')}};
+    let x0=null;const mn=$('#pgMain');mn.addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+    mn.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx<-50&&progIdx<list.length-1){progIdx++;render()}else if(dx>50&&progIdx>0){progIdx--;render()}});
+  }
+  $$('[data-cmp]',V).forEach(b=>b.onclick=()=>{const k=+b.dataset.cmp,body=document.createElement('div');
+    body.innerHTML=`<div class="pg-grid">${list.map(x=>`<button type="button" data-id="${x.id}" class="${x.id===progCmp[k]?'on':''}"><img src="${x.thumb||x.data}" alt=""><small>${fmtDate(x.date,{short:true,year:true})}<br>${angL(x.angolo)}</small></button>`).join('')}</div>`;
+    const sh=sheet({title:k?'Foto “Dopo”':'Foto “Prima”',body});$$('[data-id]',sh.el).forEach(g=>g.onclick=()=>{progCmp[k]=g.dataset.id;if(progCmp[0]===progCmp[1])progCmp[1-k]=null;sh.close();const y=scrollY;render();scrollTo(0,y)})});
 }
 
 /* ================== VISTA: PRODOTTI ================== */
@@ -1819,8 +1959,8 @@ const STRUMENTI=[
  {id:'terriccio',t:'Miscela di terriccio',d:'Parti di akadama, pomice e lapillo per ogni vaso.',i:'layers'}];
 const FILO_STD=[1,1.5,2,2.5,3,4,5,6];
 const LEGNI=[{v:'morbido',l:'Morbido',k:.33,e:'Ficus, olmo, acero'},{v:'medio',l:'Medio',k:.4,e:'Ginepro, bosso, azalea'},{v:'rigido',l:'Rigido',k:.5,e:'Pini, melo da fiore, cotognastro'}];
-const STILI_VASO=[{v:'formale',l:'Formale',L:2/3,W:.65,D:1},{v:'informale',l:'Informale',L:2/3,W:.7,D:1},{v:'inclinato',l:'Inclinato',L:2/3,W:.7,D:1},{v:'semicascata',l:'Semi-cascata',L:.55,W:.7,D:1.5},{v:'cascata',l:'Cascata',L:.45,W:.65,D:2},{v:'letterato',l:'Letterato',L:.5,W:.6,D:1}];
-const MIX=[{v:'pino',l:'Pino',p:[1,2,1],n:'Molto drenante: l’acqua scorre via in fretta e le radici restano ossigenate.'},{v:'ginepro',l:'Ginepro',p:[2,1,1],n:'Miscela bilanciata con ritenzione idrica moderata.'},{v:'decidue',l:'Decidue',p:[3,1,1],n:'Trattiene più acqua, adatta alle specie con foglie caduche.'},{v:'tropicali',l:'Tropicali',p:[4,1,1],n:'Mantiene umidità alta e costante, adatta a ficus e simili.'},{v:'succulente',l:'Succulente',p:[1,2,2],n:'Drenaggio rapido: asciuga in fretta.'}];
+const STILI_VASO=[{v:'formale',l:'Formale',f:(d,h)=>[h*2/3,.7,d],n:'Regola classica: lunghezza ≈ ⅔ dell’altezza, profondità ≈ diametro del tronco alla base.'},{v:'informale',l:'Informale',f:(d,h)=>[h*2/3,.7,d],n:'Regola classica: lunghezza ≈ ⅔ dell’altezza, profondità ≈ diametro del tronco alla base.'},{v:'inclinato',l:'Inclinato',f:(d,h)=>[h*2/3,.7,d],n:'Regola classica: lunghezza ≈ ⅔ dell’altezza, profondità ≈ diametro del tronco alla base.'},{v:'semicascata',l:'Semi-cascata',f:(d,h)=>[d*4,.75,d*1.5],n:'Un vaso un po’ più profondo ancora il ramo discendente senza dominarlo.'},{v:'cascata',l:'Cascata',f:(d,h)=>[d*3.5,.8499,h*.5],n:'Vaso alto e stretto: la profondità bilancia l’apice che scende sotto il bordo.'},{v:'letterato',l:'Letterato',f:(d,h)=>[d*3,.85,d*.7],n:'Un vaso piccolo e basso, rotondo, esalta la sensazione slanciata e leggera.'}];
+const MIX=[{v:'pino',l:'Pino',p:[1,3,1],t:'Lapillo',c:'var(--accent)',n:'I pini hanno bisogno di drenaggio estremo: tanta pomice.'},{v:'ginepro',l:'Ginepro',p:[2,1,1],t:'Lapillo',c:'var(--accent)',n:'Miscela bilanciata con ritenzione idrica moderata.'},{v:'decidue',l:'Decidue',p:[2,1,1],t:'Lapillo',c:'var(--accent)',n:'Trattiene abbastanza acqua per la crescita delle foglie, che ne consumano molta.'},{v:'tropicali',l:'Tropicali',p:[1,1,1],t:'Corteccia',c:'var(--accent)',n:'La corteccia aggiunge umidità organica per le specie da interno.'},{v:'succulente',l:'Succulente',p:[1,2,1],t:'Perlite',c:'var(--accent)',n:'Drenaggio rapido: la perlite previene il marciume radicale.'}];
 const TS={filo:{d:5,l:20,w:'medio'},jin:{d:4,h:40},vaso:{d:4,h:40,s:'informale'},terriccio:{L:25,W:18,D:6,m:'ginepro'}};
 const tf1=n=>(Math.round(n*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});
 const tf2=n=>(Math.round(n*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1829,14 +1969,14 @@ const tslider=(key,lab,min,max,step,val,unit,dec)=>`<div class="tl-f"><div class
 const tchips=(key,list,cur)=>`<div class="tl-chips" role="group">${list.map(o=>`<button type="button" class="chip" data-c="${key}" data-val="${o.v}" aria-pressed="${o.v===cur}">${o.l}</button>`).join('')}</div>`;
 const trow=(l,v,c)=>`<div class="tl-r"><span class="muted">${l}</span><b style="color:${c||'var(--primary)'}">${v}</b></div>`;
 const TOOLS={
- filo:{form:s=>tslider('d','Diametro del ramo',1,20,.5,s.d,'mm',1)+tslider('l','Lunghezza del ramo da legare',5,100,1,s.l,'cm',0)+`<div class="tl-lab" style="margin-top:6px">Tipo di legno</div>`+tchips('w',LEGNI,s.w)+`<p class="small muted" style="margin:8px 2px 0">${LEGNI.find(x=>x.v===s.w).e}</p>`,
-  res:s=>{const k=LEGNI.find(x=>x.v===s.w).k,raw=s.d*k,g=FILO_STD.find(x=>x>=raw-1e-9)||FILO_STD[FILO_STD.length-1];return `<h2 class="tl-h">Consiglio</h2>${trow('Spessore del filo',tf1(g)+' mm')}${trow('Lunghezza da tagliare',Math.round(s.l*1.5)+' cm','var(--accent)')}<p class="small muted" style="margin:8px 0 0">Regola: filo ≈ ${Math.round(k*100)}% del diametro del ramo, arrotondato alla misura standard superiore. Lunghezza = una volta e mezzo il ramo.</p>`}},
+ filo:{form:s=>tslider('d','Diametro del ramo',1,30,.5,s.d,'mm',1)+tslider('l','Lunghezza del ramo da legare',5,80,1,s.l,'cm',0)+`<div class="tl-lab" style="margin-top:6px">Tipo di legno</div>`+tchips('w',LEGNI,s.w)+`<p class="small muted" style="margin:8px 2px 0">${LEGNI.find(x=>x.v===s.w).e}</p>`,
+  res:s=>{const k=LEGNI.find(x=>x.v===s.w).k,raw=s.d*k,g=FILO_STD.find(x=>x>=raw-1e-9)||FILO_STD[FILO_STD.length-1];return `<h2 class="tl-h">Consiglio</h2>${trow('Spessore del filo',tf1(g)+' mm')}${trow('Lunghezza da tagliare',Math.round(s.l*1.5)+' cm','var(--accent)')}${g>=5?`<p class="small muted" style="margin:8px 0 0">Filo molto grosso: è più facile applicare due fili paralleli da ${tf1(g*.75)} mm invece di uno da ${tf1(g)} mm.</p>`:''}<p class="small muted" style="margin:8px 0 0">Regola: filo ≈ ${Math.round(k*100)}% del diametro del ramo, arrotondato alla misura standard superiore. Lunghezza = una volta e mezzo il ramo.</p>`}},
  jin:{form:s=>tslider('d','Diametro del tronco alla base',1,30,.5,s.d,'cm',1)+tslider('h','Altezza dell’albero',10,150,1,s.h,'cm',0),
   res:s=>`<h2 class="tl-h">Jin (ramo secco)</h2>${trow('Lunghezza consigliata',Math.round(s.h/3)+'–'+Math.round(s.h/2)+' cm','var(--accent)')}<p class="small muted" style="margin:4px 0 14px">Da un terzo a metà dell’altezza dell’albero. Un jin più corto sembra più naturale, uno più lungo più drammatico.</p><h2 class="tl-h">Shari (legno secco sul tronco)</h2>${trow('Larghezza massima',tf1(Math.PI*s.d/3)+' cm','var(--accent)')}<p class="small muted" style="margin:4px 0 14px">Resta sotto un terzo della circonferenza del tronco, così una vena viva continua può nutrire l’apice.</p><h2 class="tl-h">Calce solforata</h2>${trow('Ripeti','ogni 12 mesi')}${trow('Stagione migliore','fine primavera')}<p class="small muted" style="margin:4px 0 0">Applica in una giornata asciutta, con il legno secco ben asciutto. Evita il contatto con la corteccia viva: vicino alle vene diluisci 1:1 con acqua.</p>`},
  vaso:{form:s=>tslider('d','Diametro del tronco alla base',1,30,.5,s.d,'cm',1)+tslider('h','Altezza dell’albero',10,150,1,s.h,'cm',0)+`<div class="tl-lab" style="margin-top:6px">Stile</div>`+tchips('s',STILI_VASO,s.s),
-  res:s=>{const st=STILI_VASO.find(x=>x.v===s.s),L=s.h*st.L;return `<h2 class="tl-h">Vaso consigliato</h2>${trow('Lunghezza',tf1(L)+' cm')}${trow('Larghezza',tf1(L*st.W)+' cm')}${trow('Profondità',tf1(s.d*st.D)+' cm','var(--accent)')}<p class="small muted" style="margin:8px 0 0">Regola classica: lunghezza ≈ ⅔ dell’altezza, profondità ≈ diametro del tronco alla base. Per cascata e semi-cascata il vaso è più profondo. Valori indicativi.</p>`}},
- terriccio:{form:s=>`<div class="tl-lab">Dimensioni del vaso</div>`+tslider('L','Lunghezza',5,60,1,s.L,'cm',0)+tslider('W','Larghezza',5,60,1,s.W,'cm',0)+tslider('D','Profondità',2,20,.5,s.D,'cm',1)+`<div class="tl-lab" style="margin-top:6px">Miscela</div>`+tchips('m',MIX,s.m)+`<p class="small muted" style="margin:8px 2px 0">${MIX.find(x=>x.v===s.m).n}</p>`,
-  res:s=>{const mx=MIX.find(x=>x.v===s.m),vol=s.L*s.W*s.D/1000,tot=vol*.85*1.2,sum=mx.p.reduce((a,b)=>a+b,0),q=i=>tot*mx.p[i]/sum,pl=n=>n+(n===1?' parte':' parti');return `<h2 class="tl-h">Lista della spesa</h2>${trow('Volume totale (con 20% di scorta)',tf1(tot)+' L','var(--fg)')}<div style="border-top:1px solid var(--border);margin:6px 0"></div>${trow('Akadama ('+pl(mx.p[0])+')',tfl(q(0))+' L')}${trow('Pomice ('+pl(mx.p[1])+')',tfl(q(1))+' L','#5b8db8')}${trow('Lapillo ('+pl(mx.p[2])+')',tfl(q(2))+' L','var(--accent)')}<p class="small muted" style="margin:8px 0 0">Volume calcolato sul vaso riempito all’85%. Proporzioni indicative.</p>`}}
+  res:s=>{const st=STILI_VASO.find(x=>x.v===s.s),[L,wk,D]=st.f(s.d,s.h);return `<h2 class="tl-h">Vaso consigliato</h2>${trow('Lunghezza',tf1(L)+' cm')}${trow('Larghezza',tf1(L*wk)+' cm')}${trow('Profondità',tf1(D)+' cm','var(--accent)')}<p class="small muted" style="margin:8px 0 0">${st.n}</p>`}},
+ terriccio:{form:s=>`<div class="tl-lab">Dimensioni del vaso</div>`+tslider('L','Lunghezza',5,80,1,s.L,'cm',0)+tslider('W','Larghezza',5,60,1,s.W,'cm',0)+tslider('D','Profondità',2,30,.5,s.D,'cm',1)+`<div class="tl-lab" style="margin-top:6px">Miscela</div>`+tchips('m',MIX,s.m)+`<p class="small muted" style="margin:8px 2px 0">${MIX.find(x=>x.v===s.m).n}</p>`,
+  res:s=>{const mx=MIX.find(x=>x.v===s.m),vol=s.L*s.W*s.D/1000,tot=vol*.85*1.2,sum=mx.p.reduce((a,b)=>a+b,0),q=i=>tot*mx.p[i]/sum,pl=n=>n+(n===1?' parte':' parti');return `<h2 class="tl-h">Lista della spesa</h2>${trow('Volume totale (con 20% di scorta)',tfl(tot)+' L','var(--fg)')}<div style="border-top:1px solid var(--border);margin:6px 0"></div>${trow('Akadama ('+pl(mx.p[0])+')',tfl(q(0))+' L')}${trow('Pomice ('+pl(mx.p[1])+')',tfl(q(1))+' L','#5b8db8')}${trow(mx.t+' ('+pl(mx.p[2])+')',tfl(q(2))+' L',mx.c)}<p class="small muted" style="margin:8px 0 0">Volume calcolato sul vaso riempito all’85%. Proporzioni indicative.</p>`}}
 };
 function vTools(V){
   setHeader('Strumenti',{backBtn:true});
